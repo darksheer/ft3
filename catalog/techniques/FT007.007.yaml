@@ -1,0 +1,71 @@
+id: FT007.007
+stix_id: attack-pattern--90fccf2f-17fd-470c-9d92-07c42b554816
+uuid: 90fccf2f-17fd-470c-9d92-07c42b554816
+name: 'Acquire Access: Rented VPS'
+description: 'Adversaries may rent or provision Virtual Private Server (VPS) services
+  with stolen payment information to establish infrastructure for financial fraud.
+  A VPS offers a flexible, remotely accessible platform that can obscure the operator''s
+  identity while supporting attacks on financial systems or fraudulent transactions.
+
+
+  Execution: Attackers may sign up for VPS services using stolen card or other payment
+  details and provision instances under accounts they control. They can then use those
+  instances to host phishing websites, operate malware command and control (C2) services,
+  relay traffic, or support schemes involving stolen funds. The acquisition method
+  here is fraudulent payment for a newly rented service.
+
+
+  Examples:
+
+
+  - Purchasing VPS services with stolen credit card details to obscure the fraudster''s
+  identity and location.
+
+  - Creating a new VPS account with stolen payment information and provisioning instances
+  to host fake banking or payment portals.
+
+  - Renting multiple VPS instances with stolen payment details to relay traffic for
+  fraudulent activity.
+
+
+  Goals: Adversaries may use rented VPS infrastructure to mask their IP addresses,
+  operate malware campaigns, or host fake banking sites and payment portals that steal
+  customers'' credentials and funds.'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Resource Development
+detection: 'VPS providers can review available signup, billing, and provisioning records
+  for suspicious combinations of account details, payment authorization failures,
+  repeated payment attempts, rapid instance creation, or later chargebacks and stolen-payment
+  reports. Verify payment and account ownership through appropriate provider processes;
+  any one indicator can have a legitimate explanation and does not prove stolen payment
+  use.
+
+
+  Provider account and network telemetry may show newly provisioned instances hosting
+  phishing pages, unusual outbound traffic, or other abuse. Such activity can support
+  an investigation but does not establish that the VPS was rented with stolen payment
+  information. Providers can correlate it with signup and payment evidence before
+  taking account action.
+
+
+  Use by Fraud Detection and Analysis Teams: Financial institutions may observe transactions
+  or requests from VPS addresses, anomalous transaction flows, or links to fake banking
+  and payment sites. These are downstream fraud signals, not proof of a stolen-payment
+  VPS rental. When warranted, coordinate with the VPS provider and payment issuer
+  to investigate the account, payment, and provisioning records alongside the observed
+  activity.'
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT007
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

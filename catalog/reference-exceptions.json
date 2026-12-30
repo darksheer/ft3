@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "findings": [
+    {
+      "rule": "unknown-tactic",
+      "id": "FT027",
+      "field": "tactics",
+      "value": "Discovery & Profiling"
+    },
+    {
+      "rule": "unknown-tactic",
+      "id": "FT027.001",
+      "field": "tactics",
+      "value": "Discovery & Profiling"
+    },
+    {
+      "rule": "unknown-tactic",
+      "id": "FT027.002",
+      "field": "tactics",
+      "value": "Discovery & Profiling"
+    },
+    {
+      "rule": "unknown-tactic",
+      "id": "FT027.003",
+      "field": "tactics",
+      "value": "Discovery & Profiling"
+    }
+  ]
+}

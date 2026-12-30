@@ -1,0 +1,78 @@
+id: FT018
+stix_id: attack-pattern--707d0e5f-fabe-43e3-9e46-466e109830be
+uuid: 707d0e5f-fabe-43e3-9e46-466e109830be
+name: Social Media Phishing
+description: 'Adversaries may use messages, posts, or links on social media platforms
+  such as Facebook, Twitter, LinkedIn, and Instagram to induce a target to disclose
+  credentials or other access-enabling information, or to open malicious content.
+  The social channel delivers the lure, and gaining access to the victim''s accounts
+  or systems is the goal. This is the social media form of Phishing (FT016). The sending
+  account may be fabricated, purchased, or compromised, and it may also pose as a
+  trusted person or brand, in which case Social Media Impersonation (FT021) applies
+  as well.
+
+
+  Execution: The adversary may use spearphishing messages tailored to an individual,
+  baiting with fabricated offers or exclusive content, or pretexting with an invented
+  scenario. The lure leads the victim to a counterfeit login page, a request for information
+  useful in gaining access, or a malicious link or file. Collecting public profile
+  information without contacting the target is reconnaissance rather than phishing.
+
+
+  Examples:
+
+
+  - Sending direct messages from a compromised account to its contacts with a malicious
+  link disguised as a legitimate request.
+
+  - Publishing posts that advertise a fabricated deal and lead to a credential-capture
+  site.
+
+  - Using trending topics or events to encourage users to open a malicious file or
+  visit a site that installs malware.
+
+  - Using a tailored pretext in private messages to obtain the information needed
+  to reset or access an account.
+
+
+  Goals: Gain access to the victim''s accounts or systems through credential theft
+  or malware. That access may then be used for financial account takeover, identity
+  theft, further social engineering, or ransomware and other malware activity.'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Initial Access
+detection: 'Platforms and security tools can analyze message and post content, sender
+  behavior, and destination URLs to identify lures, counterfeit login pages, and malicious
+  files. Where available, correlate a reported lure with credential submission, a
+  suspicious login or new session on the targeted account, or endpoint evidence that
+  a malicious file was run. Image recognition can help identify profiles that reuse
+  stolen photos or branding, but a suspicious-looking profile alone does not establish
+  phishing.
+
+
+  Anti-phishing and anti-malware protections on user devices, multi-factor authentication,
+  restrictive privacy settings, and user awareness of unsolicited messages and posts
+  reduce exposure.
+
+
+  Use by Fraud Detection and Analysis Teams: Fraud teams typically hold victim reports,
+  public posts, observations of destination pages, and login evidence for financial
+  accounts, while platforms and endpoint owners hold message and execution telemetry.
+  Monitor social media for lures aimed at the organization''s customers, report malicious
+  content to the platform for takedown, and correlate evidence across those owners
+  when warranted. After a lure succeeds, account recovery and damage assessment limit
+  the impact on victims.'
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

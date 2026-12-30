@@ -1,0 +1,78 @@
+id: FT007.010
+stix_id: attack-pattern--11e02fd6-fb45-424d-9aa2-4c1746e3966b
+uuid: 11e02fd6-fb45-424d-9aa2-4c1746e3966b
+name: 'Acquire Access: Social Media Accounts'
+description: 'Adversaries may buy or otherwise procure access to existing social media
+  accounts, or pay to extend the reach of accounts they control, as resources for
+  financial fraud. An account with an established history, a large following, or verified
+  status carries trust that a new profile lacks. Creating and cultivating new accounts
+  is covered by Establish Accounts: Social Media Accounts (FT010.003), and taking
+  over an account directly is covered by Compromise Accounts: Social Media Accounts
+  (FT008.003).
+
+
+  Execution: An operator may purchase account access from a broker or on dark web
+  markets, where credentials are often sold following data breaches or earlier takeovers.
+  Stolen payment details may fund advertising, purchased followers, or paid engagement
+  that makes an operator-controlled account look established and widens its audience.
+  The accounts can later deliver phishing lures (Social Media Phishing, FT018) or
+  present a trusted person''s or brand''s identity (Social Media Impersonation, FT021).
+
+
+  Examples:
+
+
+  - Purchasing access to an already compromised account with a large following from
+  a broker.
+
+  - Buying an aged or verified account on a dark web market to avoid the scrutiny
+  applied to new profiles.
+
+  - Using stolen payment details to purchase advertising for a fraudulent investment
+  or advance-fee campaign.
+
+  - Paying for followers and engagement to make an operator-controlled account appear
+  legitimate.
+
+
+  Goals: Obtain accounts, credibility, and audience reach for later fraudulent messaging,
+  direct-message lures, or impersonation, without the effort of building an audience
+  or the risk of carrying out a takeover.'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Resource Development
+detection: 'Social media platforms can correlate account-transfer, payment, advertising,
+  and account-history records with reports of illicit account sales or fraudulent
+  campaigns, and can suspend accounts that are traded or funded through payment fraud.
+  Signals include sudden spikes in follower counts, unnatural posting or engagement
+  patterns, a change of contact details and devices shortly before a change in content,
+  and keywords associated with financial scams. Rapid audience growth and paid promotion
+  also have legitimate explanations, so treat them as investigative leads rather than
+  proof of fraudulent acquisition.
+
+
+  Monitoring marketplaces and forums where accounts are advertised for sale can identify
+  traded accounts before they are used.
+
+
+  Use by Fraud Detection and Analysis Teams: Fraud teams can observe public profiles,
+  advertisements, and account-sale offers, but usually cannot see platform signup,
+  transfer, or billing records. Coordinate with the platform to take down harmful
+  accounts or content, and with the payment provider to trace the payment instruments
+  used to buy accounts, advertising, or engagement. Give customers a way to report
+  suspected fraud on social media. Reports and takedowns can disrupt misuse without
+  establishing how the account was obtained.'
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT007
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''
