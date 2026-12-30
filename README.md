@@ -64,6 +64,24 @@ This enhanced context focuses on the specific tactics, techniques, and procedure
 
 The `created` and `last_modified` fields in `FT3_Tactics.json`, `FT3_Techniques.json` and the matching CSV files are calendar dates written month first as `MM/DD/YYYY`, with a zero-padded month and day and a four-digit year. For example, `01/30/2024` is January 30, 2024. The values are not ISO 8601 and carry no time or time zone.
 
+## Technique identifiers
+
+Every technique and sub-technique in `FT3_Techniques.json` and the techniques CSV has a permanent identifier, published in two forms that always carry the same UUID:
+
+- `uuid` is the bare lowercase RFC 4122 version 4 UUID, for example `fdbe5447-22b7-4400-9437-93a28f4753a2`. In the JSON it follows `stix_id`; in the CSV it is the last column (column 23), keeping the positions of columns 1 through 22 unchanged.
+- `stix_id` is the same UUID written as a STIX 2.1 identifier, for example `attack-pattern--fdbe5447-22b7-4400-9437-93a28f4753a2`.
+
+Use these, rather than `id` or `name`, as the key when you need to track a technique across updates. The identifier stays with its technique when the name, description, tactic, or `id` changes. If techniques are split or merged, each resulting technique gets a new identifier. If a technique is ever removed, its identifier is not reused. Because `last_modified` is unchanged on existing techniques, incremental consumers synced through the latest date should run one full snapshot backfill keyed on `id` before switching to `uuid`-based tracking.
+
+The values are independent random RFC 4122 version 4 UUIDs assigned once for FT3 1.0 and stored in these files. Treat them as opaque and always read them from the files rather than deriving them from other fields or other taxonomy versions. Tactics (`FT3_Tactics.json`) do not receive UUIDs here; their `stix_id` field stays empty for a separate decision.
+
+When proposing a new technique in a pull request, generate a fresh lowercase RFC 4122 version 4 UUID and populate both `uuid` and `stix_id`:
+
+- macOS/Linux: `python3 -c "import uuid; print(uuid.uuid4())"`
+- Windows: `python -c "import uuid; print(uuid.uuid4())"`
+
+If these files are ever re-exported from a spreadsheet or another source, add both fields there first, or the identifiers will be lost.
+
 ## Contributing
 
 We welcome contributions to the FT3 framework from the community! Here are some ways you can help:
