@@ -70,14 +70,28 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PYTHONPATH: ${{ github.workspace }}
         run: |
-          import json, os, subprocess
+          import os, subprocess
           from pathlib import Path
-          from ft3_tools.catalog import check_uuid_permanence, load_catalog
+          from ft3_tools.catalog import check_uuid_permanence, load_base_snapshot, load_catalog
           base = os.environ["BASE_SHA"]
           subprocess.check_call(["git", "fetch", "--no-tags", "--depth=1", "origin", base])
-          rows = json.loads(subprocess.check_output(["git", "show", f"{base}:FT3_Techniques.json"], encoding="utf-8"))
-          base_by_id = {row["id"]: row["uuid"] for row in rows}
-          current_by_id = {row["id"]: row["uuid"] for row in load_catalog(Path(".")).techniques}
-          violations = check_uuid_permanence(base_by_id, current_by_id)
+          has_base_registry = bool(
+              subprocess.check_output(
+                  ["git", "--no-replace-objects", "ls-tree", base, "--", "catalog/retired-uuids.json"]
+              )
+          )
+          base_snap = load_base_snapshot(
+              Path("."), base, allow_missing_registry=not has_base_registry
+          )
+          current = load_catalog(Path("."))
+          current_by_id = {row["id"]: row["uuid"] for row in current.techniques}
+          violations = check_uuid_permanence(
+              base_snap.by_id,
+              current_by_id,
+              current.registry.retired_by_uuid,
+              current.registry.renumbered_by_old_id,
+              base_snap.registry.retired_by_uuid,
+              base_snap.registry.renumbered_by_old_id,
+          )
           if violations:
               raise SystemExit("Technique UUID permanence check failed:\n" + "\n".join(violations))
