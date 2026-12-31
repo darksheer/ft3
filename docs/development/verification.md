@@ -14,6 +14,7 @@ Use a clean Python 3.12+ environment from a clean, committed checkout to verify 
   .venv/bin/python -m pip --isolated install --no-cache-dir --disable-pip-version-check \
     '--only-binary=:all:' --index-url https://pypi.org/simple -r requirements.txt
   .venv/bin/python -m unittest discover -s tests -v
+  .venv/bin/python -m ft3_tools fmt --check
   .venv/bin/python -m ft3_tools check
   .venv/bin/python -m ft3_tools build
   git diff --exit-code
@@ -40,6 +41,8 @@ Use a clean Python 3.12+ environment from a clean, committed checkout to verify 
     if ($LASTEXITCODE -ne 0) { throw "pip install failed ($LASTEXITCODE)" }
     .venv\Scripts\python.exe -m unittest discover -s tests -v
     if ($LASTEXITCODE -ne 0) { throw "tests failed ($LASTEXITCODE)" }
+    .venv\Scripts\python.exe -m ft3_tools fmt --check
+    if ($LASTEXITCODE -ne 0) { throw "fmt --check failed ($LASTEXITCODE)" }
     .venv\Scripts\python.exe -m ft3_tools check
     if ($LASTEXITCODE -ne 0) { throw "check failed ($LASTEXITCODE)" }
     .venv\Scripts\python.exe -m ft3_tools build

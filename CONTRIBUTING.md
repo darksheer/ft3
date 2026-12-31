@@ -29,7 +29,8 @@ To make changes yourself, follow these steps:
 
 3. Edit the appropriate record under `catalog/tactics/` or `catalog/techniques/`. Add or remove an ID in `catalog/order.yaml` only when the reviewed catalog change requires it. The four root JSON/CSV catalogs are generated files—never hand-edit them.
    - Dates (`created`, `last_modified`) must use strict zero-padded `MM/DD/YYYY` format with `created <= last_modified`.
-   - When proposing a new technique, generate a fresh lowercase RFC 4122 version 4 UUID (`python3 -c "import uuid; print(uuid.uuid4())"` on macOS/Linux or `python -c "import uuid; print(uuid.uuid4())"` on Windows) and set both `uuid` and `stix_id: attack-pattern--<uuid>`. Tactic `stix_id` stays empty.
+   - When proposing a new technique, you can use `.venv/bin/python -m ft3_tools new --name ... --tactic ... --description ...` (or `.venv\Scripts\python.exe` on Windows), or generate a fresh lowercase RFC 4122 version 4 UUID (`python3 -c "import uuid; print(uuid.uuid4())"` on macOS/Linux or `python -c "import uuid; print(uuid.uuid4())"` on Windows) and set both `uuid` and `stix_id: attack-pattern--<uuid>`. Tactic `stix_id` stays empty.
+   - Use `.venv/bin/python -m ft3_tools fmt --check` (or `.venv\Scripts\python.exe` on Windows) to verify canonical YAML/registry formatting and `.venv/bin/python -m ft3_tools diff --base <ref> [--json]` to inspect technique and registry changes.
 4. Regenerate outputs and verify.
 
    macOS/Linux:
@@ -37,6 +38,7 @@ To make changes yourself, follow these steps:
    ```sh
    .venv/bin/python -m ft3_tools build &&
      .venv/bin/python -m unittest discover -s tests -v &&
+     .venv/bin/python -m ft3_tools fmt --check &&
      .venv/bin/python -m ft3_tools check
    ```
 
@@ -48,6 +50,8 @@ To make changes yourself, follow these steps:
      if ($LASTEXITCODE -ne 0) { throw "build failed" }
      .venv\Scripts\python.exe -m unittest discover -s tests -v
      if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+     .venv\Scripts\python.exe -m ft3_tools fmt --check
+     if ($LASTEXITCODE -ne 0) { throw "fmt --check failed" }
      .venv\Scripts\python.exe -m ft3_tools check
      if ($LASTEXITCODE -ne 0) { throw "check failed" }
    }
