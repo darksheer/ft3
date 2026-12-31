@@ -1,4 +1,4 @@
-"""CLI entry point for building, checking, formatting, authoring, and diffing FT3 V1."""
+"""CLI entry point for building, checking, formatting, authoring, diffing, and releasing FT3 V1."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 from .author import diff_catalog, fmt_catalog, new_technique, redirect_stream_to_devnull, write_stdout_text
 from .catalog import load_catalog
 from .export import OUTPUTS, render_catalog, stale_outputs, write_outputs
+from .release import build_release_assets, run_release_filter
 
 
 def _print_error_chain(exc: BaseException) -> None:
@@ -80,6 +81,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     _add_root_arg(p_diff, is_subparser=True)
 
+    p_rel_assets = subparsers.add_parser("release-assets", help="build deterministic release assets")
+    p_rel_assets.add_argument("--tag", required=True, help="canonical vMAJOR.MINOR.PATCH release tag")
+    p_rel_assets.add_argument("--out-dir", required=True, type=str, help="empty or new output directory outside root")
+    p_rel_assets.add_argument("--published-tags", required=True, type=Path, help="JSON array of published stable tags")
+    _add_root_arg(p_rel_assets, is_subparser=True)
+
+    p_rel_filter = subparsers.add_parser("release-filter", help="filter paginated GitHub Releases JSON to stable tags")
+    p_rel_filter.add_argument("--input", required=True, type=Path, help="paginated releases JSON file")
+    p_rel_filter.add_argument("--output", required=True, type=Path, help="output JSON array path")
+    _add_root_arg(p_rel_filter, is_subparser=True)
+
     try:
         args = parser.parse_args(argv)
         if args.command == "check":
@@ -114,6 +126,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 as_json=args.json,
                 allow_missing_registry=args.allow_missing_registry,
             )
+        if args.command == "release-assets":
+            return build_release_assets(
+                args.root,
+                tag=args.tag,
+                out_dir=args.out_dir,
+                published_tags_path=args.published_tags,
+            )
+        if args.command == "release-filter":
+            return run_release_filter(args.input, args.output)
     except KeyboardInterrupt as exc:
         _print_error_chain(exc)
         return 130
