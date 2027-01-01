@@ -6,7 +6,7 @@ This guide documents day-to-day invariants, manual lifecycle playbooks, programm
 - For the YAML migration baseline and SHA-256 record, see [yaml-migration.md](yaml-migration.md).
 - For general contribution workflow and CLA steps, see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-> **Governance note:** Items labeled **proposed maintainer policy** or **convention (not enforced)** (such as permanent display-ID reservation, fresh-UUID rules for `revoked` successors, SemVer release tags, branch protection/`CODEOWNERS` settings, `last_modified` bump/exemption rules, and `order.yaml` insertion grouping) reflect proposed upstream conventions for `stripe/ft3`, not pre-existing enforced tooling.
+> **Governance note:** Items labeled **proposed maintainer policy** or **convention (not enforced)** (such as SemVer release tags, branch protection/`CODEOWNERS` settings, `last_modified` bump/exemption rules, and `order.yaml` insertion grouping) reflect proposed upstream conventions for `stripe/ft3`, not pre-existing enforced tooling. Permanent display-ID reservation and newly minted active successor rules for declared `revoked` entries in `catalog/retired-uuids.json` are enforced by `check_uuid_permanence()` in CI.
 
 ---
 
@@ -35,12 +35,13 @@ The four root catalog files (`FT3_Tactics.json`, `FT3_Techniques.json`, `Fraud T
 | `StrictLoader` / `_load_yaml()` | Rejects UTF-8 BOM, CR/CRLF line endings, YAML anchors/aliases, explicit tags, merge keys, non-string mapping keys, and duplicate keys; translates YAML/encoding/recursion errors into `CatalogError`. |
 | `_order()` | `catalog/order.yaml` must contain exact keys `tactics` and `techniques`, each a list of unique strings matching `TACTIC_ID` / `TECHNIQUE_ID`. |
 | `_records()` | Rejects symlinks/NTFS junctions and non-regular/non-YAML entries in `catalog/tactics/` and `catalog/techniques/` (regular `.DS_Store` files are tolerated locally); requires exact file-stem match with `order.yaml`, exact key sets, string-only values, valid UTF-8 (rejects lone surrogates), no `\r` or `\x00`, no spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\n`, `\r`, `\uff1d`, `\uff0b`, `\uff0d`, `\uff20`), and `ID`/`id` equal to filename stem. |
-| `_reference_findings()` | Enforces unique tactic names, empty tactic `stix_id`, `_validate_common()`, unique lowercase UUIDv4s, `stix_id == "attack-pattern--" + uuid`, and `is_sub-technique` consistency; emits sortable findings for `unknown-tactic`, `unexpected-parent`, `missing-parent`, `unknown-parent`, and `parent-prefix-mismatch`. |
-| `_expected_findings()` | Loads `catalog/reference-exceptions.json` with CR/CRLF, duplicate-key, and strict `type(schema_version) is int and == 1` checks; `load_catalog()` fails if actual findings differ from the accepted policy (catching both new and stale exceptions). |
+| `_reference_findings()` | Enforces unique tactic names, empty tactic `stix_id`, `_validate_common()`, unique lowercase UUIDv4s, `stix_id == "attack-pattern--" + uuid`, `is_sub-technique` consistency, and **mandatory parent invariants** (`unexpected-parent`, `missing-parent`, `unknown-parent`, `parent-prefix-mismatch` raise `CatalogError` directly and cannot be allowlisted); emits sortable `unknown-tactic` findings. |
+| `_expected_findings()` | Loads `catalog/reference-exceptions.json` with CR/CRLF, duplicate-key, strict RFC 8259 constant (`NaN`/`Infinity`/`-Infinity`), and strict `type(schema_version) is int and == 1` checks; `load_catalog()` fails if actual findings differ from the accepted policy (catching both new and stale exceptions). |
+| `_parse_retired_uuids()` / `_validate_registry()` | Loads `catalog/retired-uuids.json` with BOM/CR/duplicate-key/strict-JSON-constant checks, exact key order, canonical ascending sort, single-line `reason` validation, `deprecated`/`revoked` `replaced_by` rules, global ID/UUID disjointness, reference resolution, and iterative cycle detection over the `retired` replacement graph. |
 
 ### Exact CI scope for UUID permanence
 
-In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
+In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. During the initial transition, if the base commit does not yet contain `catalog/retired-uuids.json`, the workflow temporarily accepts an empty baseline registry (`load_catalog()` still requires the file on `HEAD`). All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
 
 ---
 
@@ -48,7 +49,7 @@ In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `
 
 ### Operation 1 — Add a top-level technique
 
-1. Choose the next unused `FT###` ID after checking `catalog/order.yaml` **and** git history (plus `catalog/retired-uuids.json` once a tombstone registry is adopted). Never reuse a retired or previously assigned ID.
+1. Choose the next unused `FT###` ID after checking `catalog/order.yaml`, `catalog/retired-uuids.json`, and git history. Never reuse a retired or previously assigned ID.
 2. Mint a fresh lowercase RFC 4122 UUIDv4: `python3 -c "import uuid; print(uuid.uuid4())"` (POSIX) or `python -c "import uuid; print(uuid.uuid4())"` (Windows).
 3. Create `catalog/techniques/FT###.yaml` with all 23 fields in exact order:
    - `id`: `FT###`
@@ -65,7 +66,7 @@ In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `
 
 1. Inherit Operation 1's identity and date initialization rules: mint a fresh lowercase RFC 4122 UUIDv4, set `stix_id: attack-pattern--<uuid>`, and set `created == last_modified == today` (`MM/DD/YYYY`).
 2. Confirm the parent `FT###` exists as an active top-level technique.
-3. Choose the next unused `<parent>.###` ID after checking `catalog/order.yaml` **and** git history (plus `catalog/retired-uuids.json` once adopted).
+3. Choose the next unused `<parent>.###` ID after checking `catalog/order.yaml`, `catalog/retired-uuids.json`, and git history.
 4. Create `catalog/techniques/<parent>.###.yaml` with `is_sub-technique: 'TRUE'` and `sub-technique of: <parent>`.
 5. Insert `<parent>.###` in `catalog/order.yaml` immediately after the parent's last existing child (or immediately after the parent itself if it has no children yet) *(maintainer convention — not enforced by `ft3_tools`)*.
 6. Run `python -m ft3_tools build` and verify.
@@ -99,29 +100,24 @@ Both operations preserve `uuid` and `stix_id` unchanged and bump `last_modified`
 
 ### Operation 6 — Renumber a technique ID (single record or parent + children)
 
-> **Temporary adoption freeze (proposed):** Until a tombstone and renumbered-ID registry (`catalog/retired-uuids.json`, planned follow-up) is integrated, technique ID renumbering and retirement are **temporarily frozen pending a separate maintainer decision**, so intervening commits do not introduce unrecorded ID removals or renumbers that cause a future clean-history registry adoption check to fail (even if a later commit reverses the change) and require a separate maintainer decision and revised adoption strategy.
-
-Rules when renumbering is authorized:
-- The target ID must be unused. **Never swap two existing IDs** — CI's `check_uuid_permanence()` rejects any changed UUID on an overlapping ID.
+Rules for renumbering:
+- The target ID must be unused (not in `catalog/order.yaml` or `catalog/retired-uuids.json`). **Never swap two existing IDs** — CI's `check_uuid_permanence()` rejects any changed UUID on an overlapping ID.
 - **Mechanical steps for every renumbered record** (standalone top-level, standalone child such as `FT027.001` → `FT027.004`, or each moved record in a parent renumber):
   1. Rename `catalog/techniques/<old>.yaml` → `catalog/techniques/<new>.yaml`.
   2. Update its `id` field (and `sub-technique of` whenever the parent changes).
   3. Replace `<old>` with `<new>` in `catalog/order.yaml`.
   4. Preserve `uuid` and `stix_id` unchanged, and bump `last_modified` *(convention, not enforced)*.
-  5. Rekey any unresolved matching entries in `catalog/reference-exceptions.json` for **every** changed technique ID (including standalone child renumbers such as `FT027.001` → `FT027.004` still referencing `"Discovery & Profiling"` — removing only findings that are actually resolved).
-- **Parent technique renumber (e.g., `FT027` → `FT057`):** apply the steps above to the parent **and all children in the same PR** (for example, `FT027.001` → `FT057.001`, updating `sub-technique of` on every child, replacing each entry in `catalog/order.yaml`, rekeying matching unresolved exceptions, and bumping `last_modified` on every modified record while keeping each continuing record's UUID unchanged).
-- **Once `catalog/retired-uuids.json` is adopted:** record every freed `old_id` under `renumbered_ids` so it is permanently reserved and never reused.
+  5. Record the freed `old_id` in `catalog/retired-uuids.json` under `renumbered_ids` (sorted by `(old_id, uuid)`) so it is permanently reserved and never reused.
+  6. Rekey any unresolved matching entries in `catalog/reference-exceptions.json` for **every** changed technique ID (including standalone child renumbers such as `FT027.001` → `FT027.004` still referencing `"Discovery & Profiling"` — removing only findings that are actually resolved).
+- **Parent technique renumber (e.g., `FT027` → `FT057`):** apply the steps above to the parent **and all children in the same PR** (for example, `FT027.001` → `FT057.001`, updating `sub-technique of` on every child, replacing each entry in `catalog/order.yaml`, recording every freed `old_id` in `renumbered_ids`, rekeying matching unresolved exceptions, and bumping `last_modified` on every modified record while keeping each continuing record's UUID unchanged).
 
 ### Operation 7 — Split, merge, deprecate, or retire techniques
 
-> **Temporary adoption freeze (proposed):** Until `catalog/retired-uuids.json` (planned follow-up) is integrated, technique ID renumbering and retirement are **temporarily frozen pending a separate maintainer decision** (see Operation 6).
-
 - **Terminology (aligned with STIX/ATT&CK):**
-  - `deprecated`: retired with no replacement.
-  - `revoked`: replaced, merged, or split into one or more **newly minted** replacement records *(proposed FT3 1.0 policy extending the split/merge rule in [README.md](../../README.md); ATT&CK's lifecycle documentation does not mandate same-PR freshness for every replacement. Unlike ATT&CK STIX bundles, FT3 1.0 removes retired rows from the 23-column CSV/JSON rather than keeping inline tombstones, recording them in `catalog/retired-uuids.json` once adopted).*
-- **Parent disposition rule:** retiring a parent technique requires explicit disposition of every child in the same PR (either retire/revoke each child or renumber/re-parent it to an active top-level technique).
-- **Current CI behavior (independent of the proposed freeze):** `check_uuid_permanence()` always fails whenever an existing UUID is removed so maintainers review the retirement, split, or merge explicitly. Undeclared semantic splits/merges and misclassified `deprecated` entries that absorb content into an existing active record are caught by maintainer review, not CI. If maintainers authorize a retirement or split before a registry is adopted, document every retiring `id`, `uuid`, status, reason, and successor(s) in the PR description, and reconcile `catalog/reference-exceptions.json` (removing exceptions for retired/resolved records and rekeying unresolved exceptions for re-parented continuing children). *(Note: as a separate proposed governance consideration, an intervening retirement or renumbering causes a future clean-history registry adoption check to fail (even if a later commit reverses the change) and requires a separate maintainer decision and revised adoption strategy.)*
-- **Post-registry single-PR checklist (once `catalog/retired-uuids.json` is adopted):**
+  - `deprecated`: retired with no replacement (`replaced_by: []`).
+  - `revoked`: replaced, merged, or split into one or more **newly minted** active replacement records (`replaced_by`: sorted list of successor UUIDv4s; *enforced for declared `revoked` entries by `check_uuid_permanence()` — extending the split/merge rule in [README.md](../../README.md). Unlike ATT&CK STIX bundles, FT3 1.0 removes retired rows from the 23-column CSV/JSON and records tombstones in `catalog/retired-uuids.json`.*).
+- **Parent disposition rule:** retiring a parent technique requires explicit disposition of every child in the same PR (either retire/revoke each child or renumber/re-parent it to an active top-level technique). Parent integrity is a mandatory `CatalogError` and cannot be allowlisted in `catalog/reference-exceptions.json`.
+- **Single-PR checklist:**
   1. Delete the retired YAML file(s).
   2. Remove the retired ID(s) from `catalog/order.yaml`.
   3. Add exact sorted `retired` entry/entries to `catalog/retired-uuids.json` (using immutable successor UUIDv4s in `replaced_by` when `status == "revoked"`).
@@ -129,6 +125,35 @@ Rules when renumbering is authorized:
   5. For any child being re-parented to another active top-level technique, apply Operation 6 (rename child YAML, update `id`, `sub-technique of`, `order.yaml`, and `last_modified`, preserve `uuid`/`stix_id`, record its `renumbered_ids` entry, and **rekey** — do not delete — any unresolved exception such as `FT027.001` → `FT057.001` still referencing `"Discovery & Profiling"`).
   6. Remove exceptions from `catalog/reference-exceptions.json` only for **retired** records and **resolved** findings.
   7. Run `python -m ft3_tools build` and verify.
+- **Immutability & remedy policy:** once merged under protected integration-branch controls, entries in `catalog/retired-uuids.json` are **permanent and append-only**. `check_uuid_permanence()` rejects edits, deletions, fabricated entries, and retiring the final active technique (while undeclared semantic splits/merges and misclassified `deprecated` entries absorbing content into existing records remain a maintainer-review responsibility). If a technique was mistakenly retired, the remedy is a forward PR adding a new active technique with a fresh UUID and ID.
+- **Exact `catalog/retired-uuids.json` entry layouts (UTF-8, LF, exact key order, canonical `json.dumps(..., indent=2, ensure_ascii=True) + "\n"`):**
+  - `retired` (sorted strictly ascending by `(id, uuid)`): keys `id`, `uuid`, `status` (`"deprecated"` or `"revoked"`), `date` (`MM/DD/YYYY`), `reason` (single-line, ASCII-trimmed, no formula prefix), `replaced_by` (distinct sorted UUIDv4 list; `[]` for `deprecated`, `>= 1` for `revoked`).
+  - `renumbered_ids` (sorted strictly ascending by `(old_id, uuid)`): keys `old_id`, `uuid`, `date` (`MM/DD/YYYY`), `reason`.
+  ```json
+  {
+    "schema_version": 1,
+    "retired": [
+      {
+        "id": "FT050",
+        "uuid": "11111111-1111-4111-8111-111111111111",
+        "status": "revoked",
+        "date": "02/01/2026",
+        "reason": "Replaced by FT057",
+        "replaced_by": [
+          "22222222-2222-4222-8222-222222222222"
+        ]
+      }
+    ],
+    "renumbered_ids": [
+      {
+        "old_id": "FT013",
+        "uuid": "33333333-3333-4333-8333-333333333333",
+        "date": "02/01/2026",
+        "reason": "Renumbered to FT058"
+      }
+    ]
+  }
+  ```
 
 ### Operation 8 — Resolve `catalog/reference-exceptions.json` entries
 
@@ -143,7 +168,7 @@ When resolving accepted legacy findings (such as `FT027`, `FT027.001`, `FT027.00
 
 When running scripted or bulk updates:
 
-1. **Edit source files only:** mutate `catalog/**/*.yaml` (and `catalog/order.yaml` / `catalog/reference-exceptions.json` / future `catalog/retired-uuids.json` only when required). Never hand-edit root JSON/CSV files.
+1. **Edit source files only:** mutate `catalog/**/*.yaml` (and `catalog/order.yaml` / `catalog/reference-exceptions.json` / `catalog/retired-uuids.json` only when required). Never hand-edit root JSON/CSV files.
 2. **Validate first & unwrap `MappingProxyType`:** call `load_catalog(root)` before mutating. Records returned by `load_catalog()` are read-only `MappingProxyType` views — always convert each record with `dict(record)` before calling `yaml.safe_dump()`.
 3. **Reject Unicode line separators (`{U+0085, U+2028, U+2029}`) at three boundaries:**
    PyYAML `6.0.3` treats `U+0085`, `U+2028`, and `U+2029` as YAML line-break characters and may normalize or drop following whitespace depending on scalar context, or emit them literally via `safe_dump(..., allow_unicode=True)`. (Live catalog check: zero files contain any of these three characters, literally or escaped.)
@@ -256,6 +281,6 @@ FT3 1.0 UUIDv4 identifiers are self-contained and independent of any future taxo
 
 ## Chapter 5: Toolchain & CI Maintenance Cadence
 
-- **Dependencies:** keep `PyYAML==6.0.3` as the sole runtime dependency in [`requirements.txt`](../../requirements.txt) and `ruff==0.15.10` as dev-only lint. Verify `--only-binary=:all:` wheels exist on Linux, macOS, and Windows before bumping Python versions (for example, adding Python `3.14`).
+- **Dependencies & external tools:** keep `PyYAML==6.0.3` as the sole runtime dependency in [`requirements.txt`](../../requirements.txt) and `ruff==0.15.10` as dev-only lint. Verify `--only-binary=:all:` wheels exist on Linux, macOS, and Windows before bumping Python versions (for example, adding Python `3.14`). Running the Git-backed snapshot/continuity helpers and full test suite also requires the `git` executable (**Git ≥ 2.31** for `git rev-parse --path-format=absolute`).
 - **GitHub Actions pins:** review the full-SHA-pinned actions (`actions/checkout`, `actions/setup-python`) in [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml) quarterly for security updates and Node runtime compatibility.
 - **Line endings & temp files:** keep [`.gitattributes`](../../.gitattributes) (`* text=auto eol=lf` and `*.csv -text whitespace=cr-at-eol`) intact so Windows checkouts preserve CSV CRLF wire format without spurious diffs. Keep [`.gitignore`](../../.gitignore) free of any `.ft3-*` ignore rule so any leaked staging or backup file remains visible in `git status`.

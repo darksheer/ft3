@@ -84,7 +84,7 @@ The four root JSON and CSV files are generated from `catalog/tactics/*.yaml` and
 
 ## Contributing
 
-We welcome contributions to the FT3 framework from the community! Records are authored as one YAML file per tactic or technique under `catalog/`; the four JSON and CSV files at the repository root are generated from that source. Building and testing require only this repository, Python 3.12 or newer, and the dependency in `requirements.txt`.
+We welcome contributions to the FT3 framework from the community! Records are authored as one YAML file per tactic or technique under `catalog/` (with retired and renumbered technique IDs tracked in `catalog/retired-uuids.json`); the four JSON and CSV files at the repository root are generated from that source. Building and checking require only this repository, Python 3.12 or newer, and the dependency in `requirements.txt` (running the full Git-backed test suite also requires Git 2.31 or newer).
 
 macOS/Linux:
 
