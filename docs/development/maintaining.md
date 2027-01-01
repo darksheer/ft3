@@ -33,16 +33,16 @@ The four root catalog files (`FT3_Tactics.json`, `FT3_Techniques.json`, `Fraud T
 
 | Stage | What it enforces |
 | --- | --- |
-| `StrictLoader` / `_load_yaml()` | Rejects UTF-8 BOM, CR/CRLF line endings, YAML anchors/aliases, explicit tags, merge keys, non-string mapping keys, and duplicate keys; translates YAML/encoding/recursion errors into `CatalogError`. |
+| `StrictLoader` / `_load_yaml()` / `parse_yaml_bytes()` | Rejects UTF-8 BOM, CR/CRLF line endings, raw `{U+0085, U+2028, U+2029}` Unicode line separators, YAML anchors/aliases, explicit tags, merge keys, non-string mapping keys, and duplicate keys; translates YAML/encoding/recursion errors into `CatalogError`. |
 | `_order()` | `catalog/order.yaml` must contain exact keys `tactics` and `techniques`, each a list of unique strings matching `TACTIC_ID` / `TECHNIQUE_ID`. |
-| `_records()` | Rejects symlinks/NTFS junctions and non-regular/non-YAML entries in `catalog/tactics/` and `catalog/techniques/` (regular `.DS_Store` files are tolerated locally); requires exact file-stem match with `order.yaml`, exact key sets, string-only values, valid UTF-8 (rejects lone surrogates), no `\r` or `\x00`, no spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\n`, `\r`, `\uff1d`, `\uff0b`, `\uff0d`, `\uff20`), and `ID`/`id` equal to filename stem. |
+| `_records()` | Rejects symlinks/NTFS junctions and non-regular/non-YAML entries in `catalog/tactics/` and `catalog/techniques/` (regular `.DS_Store` files are tolerated locally); requires exact file-stem match with `order.yaml`, exact key sets, string-only values, valid UTF-8 (rejects lone surrogates), no `\r`, `\x00`, or decoded `{U+0085, U+2028, U+2029}` line separators, no spreadsheet formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\n`, `\r`, `\uff1d`, `\uff0b`, `\uff0d`, `\uff20`), and `ID`/`id` equal to filename stem. |
 | `_reference_findings()` | Enforces unique tactic names, empty tactic `stix_id`, `_validate_common()`, unique lowercase UUIDv4s, `stix_id == "attack-pattern--" + uuid`, `is_sub-technique` consistency, and **mandatory parent invariants** (`unexpected-parent`, `missing-parent`, `unknown-parent`, `parent-prefix-mismatch` raise `CatalogError` directly and cannot be allowlisted); emits sortable `unknown-tactic` findings. |
 | `_expected_findings()` | Loads `catalog/reference-exceptions.json` with CR/CRLF, duplicate-key, strict RFC 8259 constant (`NaN`/`Infinity`/`-Infinity`), and strict `type(schema_version) is int and == 1` checks; `load_catalog()` fails if actual findings differ from the accepted policy (catching both new and stale exceptions). |
 | `_parse_retired_uuids()` / `_validate_registry()` | Loads `catalog/retired-uuids.json` with BOM/CR/duplicate-key/strict-JSON-constant checks, exact key order, canonical ascending sort, single-line `reason` validation, `deprecated`/`revoked` `replaced_by` rules, global ID/UUID disjointness, reference resolution, and iterative cycle detection over the `retired` replacement graph. |
 
 ### Exact CI scope for UUID permanence
 
-In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. It unconditionally requires `catalog/retired-uuids.json` on both the base commit (`allow_missing_registry=False`) and `HEAD`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
+In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. It unconditionally requires `catalog/retired-uuids.json` on both the base commit (`allow_missing_registry=False`) and `HEAD`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools fmt --check`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
 
 ---
 
@@ -176,7 +176,7 @@ When running scripted or bulk updates:
    - *(a) Raw UTF-8 YAML source bytes* across `catalog/**/*.yaml` before calling `load_catalog()`.
    - *(b) Decoded string values* (blocking YAML-escaped `"\N"`, `"\L"`, and `"\P"`, which decode to `U+0085` / `U+2028` / `U+2029`).
    - *(c) Serialized UTF-8 output bytes* **before writing** to disk.
-   *(Planned authoring tooling can integrate checks (a) and (b) into `ft3_tools/catalog.py`; YAML-writing callers and independent bulk scripts remain responsible for check (c) because `ft3_tools check` renders JSON/CSV, not YAML. Until then, enforce all three checks in bulk scripts.)*
+   *(Checks (a) and (b) are enforced directly by `ft3_tools/catalog.py` across `check`, `fmt`, and `new`; YAML-writing callers — `fmt`, `new`, and independent bulk scripts — remain responsible for check (c) because `ft3_tools check` renders JSON/CSV, not YAML.)*
 4. **Canonical serialization & runtime round-trip check:**
    Serialize each YAML document with `yaml.safe_dump(dict(record), sort_keys=False, allow_unicode=True)` in memory as UTF-8 with LF (`newline="\n"`). For **every generated YAML file** (`catalog/{tactics,techniques}/*.yaml` and `catalog/order.yaml`), validate no literal `{U+0085, U+2028, U+2029}` appears in the generated bytes, re-parse with `StrictLoader`, and run an **explicit runtime check raising `CatalogError`** (never Python `assert`, which is stripped under `python -O`):
    ```python
@@ -186,6 +186,13 @@ When running scripted or bulk updates:
    Also confirm no `{U+0085, U+2028, U+2029}` appears in decoded values, and abort before writing on any mismatch. This catches empty/sequence reparses, potentially lossy escaped `\N` round-trips, and literal `\L`/`\P` emission.
 5. **Preserve legacy boundary whitespace:** never call `strip()`, `lstrip()`, or `rstrip()` on `description` or `detection` in bulk scripts. The live catalog contains 29 records with legacy boundary whitespace (22 `description` + 7 `detection`, zero overlap), including trailing LF characters, trailing spaces on `FT005.001` and `FT016.002`, and leading spaces on `FT014` and `FT016`.
 6. **Protect existing identities:** treat `uuid` and `stix_id` as read-only for existing records. Call `uuid.uuid4()` only for brand-new records, and never derive UUIDs from `id`, `name`, or other taxonomy versions.
+
+### Built-in authoring helpers (`fmt`, `new`, `diff`)
+
+- **Format (`fmt [--check] [--root PATH]`):** formats `catalog/order.yaml` (canonical `tactics` then `techniques` key order), all `catalog/{tactics,techniques}/*.yaml`, and `catalog/retired-uuids.json` (excluding `catalog/reference-exceptions.json`). Exits `3` with `--check` when any file is non-canonical.
+- **Create (`new --name NAME --tactic TACTIC --description TEXT [--parent FT###] [--detection TEXT] [--date MM/DD/YYYY] [--root PATH]`):** allocates the next monotonic ID across `active ∪ retired ∪ renumbered_ids` (skipping gaps, rejecting `> 999`), mints a fresh disjoint UUIDv4/`stix_id`, inserts into `catalog/order.yaml` (appending top-level IDs; inserting sub-techniques after the parent's last existing child), validates the combined catalog via `load_catalog()` before committing, and preserves/reports recovery paths on pre-commit or post-commit errors. Always run `python -m ft3_tools build` afterwards.
+- **Diff (`diff --base REF [--json] [--allow-missing-registry] [--root PATH]`):** compares technique record content, identities, and registry additions against a Git baseline (unified `schema_version: 1` JSON; enforces append-only registry equality). Scope covers technique records and the registry only — it **excludes** tactic edits and pure technique row-order changes. `--allow-missing-registry` is an explicit opt-in for inspecting pre-registry history.
+- **Reliability boundary:** `StagedTransaction` provides deterministic rollback and diagnostic preservation for any single `OSError`, validation error, or `KeyboardInterrupt` inside transactional operations. Asynchronous interrupts at the context-manager entry/exit handoff or during `os.open` acquisition, 2+ interrupts during failure recovery, concurrent external writers, and `SIGKILL`/power loss are best-effort (recover manually using retained `.ft3-*` files).
 
 ### Mandatory pre-commit verification workflow
 
@@ -220,6 +227,7 @@ In a clean Python 3.12+ environment, install both the runtime dependency ([`requ
      export PYTHONUTF8=1
      .venv/bin/ruff check --no-cache ft3_tools tests
      .venv/bin/python -m unittest discover -s tests -v
+     .venv/bin/python -m ft3_tools fmt --check
      .venv/bin/python -m ft3_tools check
      .venv/bin/python -m ft3_tools build
      git diff --exit-code
@@ -255,7 +263,7 @@ This chapter records **proposed maintainer policies** for `stripe/ft3` beyond cu
 
 - Ordinary record edits (content, name, tactic, ID, or metadata value changes) **always** bump `last_modified` to the effective edit date (`MM/DD/YYYY`).
 - Explicitly approved **bulk schema or identifier migrations** (such as the UUIDv4 backfill) may leave `last_modified` unchanged, paired with a snapshot-backfill notice in release/PR notes.
-- Because `MM/DD/YYYY` is date-only, it cannot distinguish multiple edits on the same calendar day. Consumers requiring exact full-snapshot deltas should compare published artifact SHA-256 hashes (or, if a future technique-diff subcommand excludes tactic edits and pure row-order changes, combine it with tactic and ordered record-list comparisons).
+- Because `MM/DD/YYYY` is date-only, it cannot distinguish multiple edits on the same calendar day. Consumers requiring exact full-snapshot deltas should compare published artifact SHA-256 hashes (or combine tactic comparison and ordered record-list comparison with `ft3_tools diff --base`, which excludes tactic edits and pure row-order changes).
 
 ### Compatibility matrix
 
@@ -263,8 +271,8 @@ This chapter records **proposed maintainer policies** for `stripe/ft3` beyond cu
 - **Non-breaking / coordinated schema evolution:** adding new techniques or tactics, prose fixes, or coordinated addition of a new JSON key paired with trailing CSV column #24+.
 
 > **Two implementation traps before adding technique field #24+:**
-> 1. **`TECHNIQUE_CSV_FIELDS` derivation:** [`ft3_tools/catalog.py`](../../ft3_tools/catalog.py) currently derives `TECHNIQUE_CSV_FIELDS` as `(all non-uuid JSON fields) + ("uuid",)`. Appending a field to `TECHNIQUE_JSON_FIELDS` would shift `uuid` from column 23 to column 24 (a breaking CSV change caught by `tests/test_export.py`). Any additive field must change the derivation to `(existing_non_uuid_fields) + ("uuid",) + NEW_FIELDS`, add a regression test asserting `TECHNIQUE_CSV_FIELDS[22] == "uuid"`, include a new-record constructor default or CLI flag, a 24-field creation regression test, and predecessor comparison coverage, and update every active technique YAML record (currently 137, checked dynamically against `catalog/order.yaml`), `catalog.py`, `export.py`, any future authoring CLI, schemas, tests, and docs in the same PR.
-> 2. **Historical baseline compatibility:** Any future strict historical baseline loader enforcing only the current field set will break PR permanence checks and diffs across a 23-field → 24-field transition unless it ships in the same PR with version-aware schema acceptance (still rejecting arbitrary missing/unknown keys), explicit missing-field diff semantics, and cross-version regression fixtures.
+> 1. **`TECHNIQUE_CSV_FIELDS` derivation:** [`ft3_tools/catalog.py`](../../ft3_tools/catalog.py) currently derives `TECHNIQUE_CSV_FIELDS` as `(all non-uuid JSON fields) + ("uuid",)`. Appending a field to `TECHNIQUE_JSON_FIELDS` would shift `uuid` from column 23 to column 24 (a breaking CSV change caught by `tests/test_export.py`). Any additive field must change the derivation to `(existing_non_uuid_fields) + ("uuid",) + NEW_FIELDS`, add a regression test asserting `TECHNIQUE_CSV_FIELDS[22] == "uuid"`, include a new-record constructor default or CLI flag, a 24-field creation regression test, and predecessor comparison coverage, and update every active technique YAML record (currently 137, checked dynamically against `catalog/order.yaml`), `catalog.py`, `export.py`, [`ft3_tools/author.py`](../../ft3_tools/author.py), schemas, tests, and docs in the same PR.
+> 2. **Historical baseline compatibility:** A strict historical baseline loader enforcing only the current field set will break PR permanence checks and diffs across a 23-field → 24-field transition unless it ships in the same PR with version-aware schema acceptance (still rejecting arbitrary missing/unknown keys), explicit missing-field diff semantics, and cross-version regression fixtures.
 
 ### Enforcement review boundary (proposed repository settings)
 

@@ -49,9 +49,16 @@ RETIRED_KEYS: tuple[str, ...] = ("id", "uuid", "status", "date", "reason", "repl
 RENUMBERED_KEYS: tuple[str, ...] = ("old_id", "uuid", "date", "reason")
 RETIRED_STATUSES: tuple[str, ...] = ("deprecated", "revoked")
 ASCII_WHITESPACE = " \t\n\r\f\v"
+LINE_SEPARATORS: tuple[str, ...] = ("\u0085", "\u2028", "\u2029")
+_LINE_SEPARATOR_BYTES: tuple[bytes, ...] = (b"\xc2\x85", b"\xe2\x80\xa8", b"\xe2\x80\xa9")
 FORMULA_PREFIXES: tuple[str, ...] = (
     "=", "+", "-", "@", "\t", "\n", "\r", "\uff1d", "\uff0b", "\uff0d", "\uff20",
 )
+
+
+def canonical_json_bytes(obj: Any) -> bytes:
+    """Serialize JSON canonically as UTF-8 LF bytes with trailing newline."""
+    return (json.dumps(obj, indent=2, ensure_ascii=True) + "\n").encode("utf-8")
 
 
 class CatalogError(ValueError):
@@ -123,8 +130,8 @@ class BaseSnapshot:
     registry: Registry
 
 
-def read_regular_file(path: Path) -> tuple[bytes, int]:
-    """Read a regular non-symlink file safely, returning (bytes, mode)."""
+def read_regular_file_with_identity(path: Path) -> tuple[bytes, int, int, int]:
+    """Read a regular non-symlink file safely, returning (bytes, mode, st_dev, st_ino)."""
     if hasattr(os, "O_NOFOLLOW"):
         flags = (
             os.O_RDONLY
@@ -142,7 +149,7 @@ def read_regular_file(path: Path) -> tuple[bytes, int]:
             os.close(fd)
             raise
         with stream:
-            return stream.read(), stat.S_IMODE(st.st_mode)
+            return stream.read(), stat.S_IMODE(st.st_mode), st.st_dev, st.st_ino
     st = path.lstat()
     if stat.S_ISLNK(st.st_mode):
         raise OSError(errno.ELOOP, "symlink not allowed", str(path))
@@ -152,7 +159,13 @@ def read_regular_file(path: Path) -> tuple[bytes, int]:
         st2 = os.fstat(stream.fileno())
         if not stat.S_ISREG(st2.st_mode) or (st.st_dev, st.st_ino) != (st2.st_dev, st2.st_ino):
             raise OSError(errno.EINVAL, "not a regular file", str(path))
-        return stream.read(), stat.S_IMODE(st2.st_mode)
+        return stream.read(), stat.S_IMODE(st2.st_mode), st2.st_dev, st2.st_ino
+
+
+def read_regular_file(path: Path) -> tuple[bytes, int]:
+    """Read a regular non-symlink file safely, returning (bytes, mode)."""
+    data, mode, _, _ = read_regular_file_with_identity(path)
+    return data, mode
 
 
 def _read_catalog_bytes(path: Path) -> bytes:
@@ -166,18 +179,24 @@ def _read_catalog_bytes(path: Path) -> bytes:
         raise CatalogError(f"{path}: cannot read file: {exc}") from exc
 
 
-def _load_yaml(path: Path) -> Any:
-    raw = _read_catalog_bytes(path)
+def parse_yaml_bytes(raw: bytes, source: str) -> Any:
+    """Validate raw UTF-8 YAML bytes (no BOM, CR, or Unicode line separators) and parse strictly."""
     if raw.startswith(b"\xef\xbb\xbf"):
-        raise CatalogError(f"{path}: UTF-8 BOM is not allowed in YAML")
+        raise CatalogError(f"{source}: UTF-8 BOM is not allowed in YAML")
     if b"\r" in raw:
-        raise CatalogError(f"{path}: CR/CRLF line endings are not allowed in YAML")
+        raise CatalogError(f"{source}: CR/CRLF line endings are not allowed in YAML")
+    if any(seq in raw for seq in _LINE_SEPARATOR_BYTES):
+        raise CatalogError(f"{source}: Unicode line separators (U+0085/U+2028/U+2029) are not allowed in YAML")
     try:
         return yaml.load(raw.decode("utf-8"), Loader=StrictLoader)
     except CatalogError as exc:
-        raise CatalogError(f"{path}: {exc}") from exc
+        raise CatalogError(f"{source}: {exc}") from exc
     except (yaml.YAMLError, ValueError, OverflowError, RecursionError) as exc:
-        raise CatalogError(f"{path}: cannot read YAML: {exc}") from exc
+        raise CatalogError(f"{source}: cannot read YAML: {exc}") from exc
+
+
+def _load_yaml(path: Path) -> Any:
+    return parse_yaml_bytes(_read_catalog_bytes(path), str(path))
 
 
 def _require_catalog_dir(path: Path) -> None:
@@ -231,6 +250,10 @@ def _validate_record_mapping(
             raise CatalogError(f"{source}: {field} must be a string")
         if "\r" in value or "\x00" in value:
             raise CatalogError(f"{source}: {field} contains disallowed control characters")
+        if any(sep in value for sep in LINE_SEPARATORS):
+            raise CatalogError(
+                f"{source}: {field} contains disallowed Unicode line separator (U+0085/U+2028/U+2029)"
+            )
         if value.startswith(FORMULA_PREFIXES):
             raise CatalogError(f"{source}: {field} must not start with a spreadsheet formula prefix")
         try:
