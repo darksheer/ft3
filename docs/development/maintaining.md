@@ -42,7 +42,7 @@ The four root catalog files (`FT3_Tactics.json`, `FT3_Techniques.json`, `Fraud T
 
 ### Exact CI scope for UUID permanence
 
-In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. It unconditionally requires `catalog/retired-uuids.json` on both the base commit (`allow_missing_registry=False`) and `HEAD`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools fmt --check`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
+In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. It unconditionally requires `catalog/retired-uuids.json` on both the base commit (`allow_missing_registry=False`) and `HEAD`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools fmt --check`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `ubuntu-latest` / Python `3.12` additionally sets `FT3_REQUIRE_SHELL_TESTS=1` to enforce the extracted release-workflow shell tests. `lint` runs `ruff==0.15.10`, SHA-256-verified `actionlint` v1.7.12, and `shellcheck` v0.10.0 on `ubuntu-latest`.
 
 ---
 
@@ -291,5 +291,36 @@ FT3 1.0 UUIDv4 identifiers are self-contained and independent of any future taxo
 ## Chapter 5: Toolchain & CI Maintenance Cadence
 
 - **Dependencies & external tools:** keep `PyYAML==6.0.3` as the sole runtime dependency in [`requirements.txt`](../../requirements.txt) and `ruff==0.15.10` as dev-only lint. Verify `--only-binary=:all:` wheels exist on Linux, macOS, and Windows before bumping Python versions (for example, adding Python `3.14`). Running the Git-backed snapshot/continuity helpers and full test suite also requires the `git` executable (**Git ≥ 2.31** for `git rev-parse --path-format=absolute`).
-- **GitHub Actions pins:** review the full-SHA-pinned actions (`actions/checkout`, `actions/setup-python`) in [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml) quarterly for security updates and Node runtime compatibility.
+- **GitHub Actions pins:** review the full-SHA-pinned actions (`actions/checkout`, `actions/setup-python`) in [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml) and (`actions/upload-artifact`, `actions/download-artifact`) in [`.github/workflows/release.yml`](../../.github/workflows/release.yml) quarterly for security updates and Node runtime compatibility.
 - **Line endings & temp files:** keep [`.gitattributes`](../../.gitattributes) (`* text=auto eol=lf` and `*.csv -text whitespace=cr-at-eol`) intact so Windows checkouts preserve CSV CRLF wire format without spurious diffs. Keep [`.gitignore`](../../.gitignore) free of any `.ft3-*` ignore rule so any leaked staging or backup file remains visible in `git status`.
+
+---
+
+## Chapter 6: Release Automation & Recovery Runbook (Maintainer-Gated)
+
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml), [`ft3_tools/release.py`](../../ft3_tools/release.py), and the `release-filter` / `release-assets` CLI subcommands implement deterministic, monotonic FT3 1.0 releases. Enabling production releases on `stripe/ft3` requires explicit maintainer sign-off and adding `version:` to [`CITATION.cff`](../../CITATION.cff).
+
+### CLI subcommands
+
+- `python -m ft3_tools release-filter --input FILE --output FILE [--root PATH]` — validates paginated GitHub Releases JSON (`draft == false && prerelease == false`) and writes a sorted canonical array of stable `vMAJOR.MINOR.PATCH` tags (exit `0` / `1` / `2` / `130`; `--root` is accepted for CLI consistency and unused).
+- `python -m ft3_tools release-assets --tag vX.Y.Z --out-dir DIR --published-tags FILE [--root PATH]` — validates clean Git provenance (isolated from replace refs and `info/grafts`, zero `assume-unchanged`/`skip-worktree` flags, exact `HEAD` `catalog/` blob match rejecting `.DS_Store`, fresh generated root artifacts), monotonic `previous_tag`, `CITATION.cff` `version:` and `date-released >= prev_commit_date_utc`, and in-memory `diff.json`/`manifest.json`/`SHA256SUMS` before creating `--out-dir` strictly outside the repository root and writing the 8 space-free release assets.
+
+### Repository settings prerequisites (3 separate rulesets)
+
+1. **Protected `master` ruleset:** required status checks, up-to-date merge checks, dismissal of stale approvals on relevant changes, default `*` `.github/CODEOWNERS` on the base branch, **"Require review from Code Owners"**, merge commits or squash merges only (no multi-commit rebase/fast-forward merges), and zero rule bypasses (including admins).
+2. **`v*` tag creation ruleset:** restrict creations with designated release maintainers as the only bypass actors.
+3. **`v*` tag mutation ruleset:** restrict updates and deletions with no routine bypasses.
+
+Also enable **GitHub immutable releases** and follow a **workflow-only publication policy** (no concurrent manual UI releases). Optionally require a GitHub Environment approval gate on the `publish` job.
+
+### Rehearsal path & pushing tags
+
+- Before production use, rehearse both `workflow_dispatch` (dry-run only; never publishes) and a controlled tag-triggered `publish` run in a **disposable rehearsal repository** whose default branch is `master`.
+- Push **one production tag at a time** and confirm its workflow run appears (GitHub suppresses push events when more than 3 tags are pushed simultaneously).
+- `release.yml` uses `concurrency.queue: max` (up to 100 pending production runs; separate group for dry-runs). `.github/actionlint.yaml` narrowly ignores only `actionlint` v1.7.12's diagnostic for `concurrency.queue`.
+
+### Recovery runbook (interrupted, cancelled, or suppressed runs)
+
+- **Failed or cancelled run:** inspect release and draft state first. If `gh release create` failed mid-upload leaving a partial draft, delete the draft explicitly (never overwrite automatically). Respect GitHub's **30-day workflow re-run limit**, **50-rerun maximum per run**, and this workflow's **7-day build-artifact retention**. Permit a publish-only re-run **only** when Job 1 (`build`) succeeded, the build artifact is still retained (≤7 days), and its `prev_tag`/`prev_commit` remain current. Otherwise run a full workflow re-run (within 30 days / 50 reruns and still monotonic), or cut a new higher version.
+- **Suppressed event (>3 tags pushed together):** no run exists to re-run and `workflow_dispatch` is dry-run only; recover via a separately authorized unpublished-tag procedure (aligned with the `v*` mutation ruleset) or cut a new higher version.
+- **Already-published immutable release:** never move the tag or overwrite release assets.

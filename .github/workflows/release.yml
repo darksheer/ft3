@@ -1,0 +1,434 @@
+name: Release
+
+'on':
+  push:
+    tags:
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Canonical SemVer tag (vMAJOR.MINOR.PATCH) for dry-run validation'
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.event_name == 'push' && 'ft3-production-release' || format('ft3-release-dry-run-{0}', github.ref) }}
+  cancel-in-progress: false
+  queue: max
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  PYTHONNOUSERSITE: "1"
+  PYTHONUTF8: "1"
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.metadata.outputs.tag }}
+      prev_tag: ${{ steps.metadata.outputs.prev_tag }}
+      prev_commit: ${{ steps.metadata.outputs.prev_commit }}
+      commit: ${{ steps.metadata.outputs.commit }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      sha256sums_sha256: ${{ steps.metadata.outputs.sha256sums_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Validate release tag format
+        id: validate-tag
+        env:
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          if [[ "$TAG" == *$'\n'* || "$TAG" == *$'\r'* ]]; then
+            echo "Release tag must be a single line" >&2
+            exit 1
+          fi
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]{0,17})\.(0|[1-9][0-9]{0,17})\.(0|[1-9][0-9]{0,17})$ ]]; then
+            echo "Invalid canonical SemVer tag: $TAG" >&2
+            exit 1
+          fi
+
+      - name: Verify HEAD is first-parent commit on origin/master
+        id: first-parent
+        if: github.event_name == 'push'
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          MASTER_SHA=$(git --no-replace-objects rev-parse --verify --end-of-options 'refs/remotes/origin/master^{commit}')
+          HEAD_SHA=$(git --no-replace-objects rev-parse --verify --end-of-options 'HEAD^{commit}')
+          if [[ "$HEAD_SHA" != "$EXPECTED_COMMIT" ]]; then
+            echo "HEAD ($HEAD_SHA) does not match EXPECTED_COMMIT ($EXPECTED_COMMIT)" >&2
+            exit 1
+          fi
+          if ! git --no-replace-objects merge-base --is-ancestor "$HEAD_SHA" "$MASTER_SHA"; then
+            echo "Commit $HEAD_SHA is not an ancestor of refs/remotes/origin/master ($MASTER_SHA)" >&2
+            exit 1
+          fi
+          if ! git --no-replace-objects rev-list --first-parent "$MASTER_SHA" | grep -Fx -- "$HEAD_SHA" >/dev/null; then
+            echo "Commit $HEAD_SHA is not on the first-parent lineage of refs/remotes/origin/master ($MASTER_SHA)" >&2
+            exit 1
+          fi
+
+      - name: Peel remote release tag to expected commit
+        id: peel-tag
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          obj_json=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG")
+          obj_type=$(printf '%s' "$obj_json" | jq -er '.object.type')
+          obj_sha=$(printf '%s' "$obj_json" | jq -er '.object.sha')
+          depth=0
+          while [[ "$obj_type" == "tag" ]]; do
+            depth=$((depth + 1))
+            if [[ "$depth" -gt 20 ]]; then
+              echo "Tag indirection exceeded max depth for $TAG" >&2
+              exit 1
+            fi
+            tag_json=$(gh api "repos/$GH_REPO/git/tags/$obj_sha")
+            obj_type=$(printf '%s' "$tag_json" | jq -er '.object.type')
+            obj_sha=$(printf '%s' "$tag_json" | jq -er '.object.sha')
+          done
+          if [[ "$obj_type" != "commit" ]]; then
+            echo "Remote tag $TAG resolved to non-commit type: $obj_type" >&2
+            exit 1
+          fi
+          if [[ "$obj_sha" != "$EXPECTED_COMMIT" ]]; then
+            echo "Remote tag $TAG resolved to $obj_sha, expected $EXPECTED_COMMIT" >&2
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: |
+          python -m pip --isolated install --no-cache-dir --disable-pip-version-check \
+            '--only-binary=:all:' --index-url https://pypi.org/simple -r requirements.txt
+          python -m pip --isolated install --no-cache-dir --disable-pip-version-check \
+            '--only-binary=:all:' --index-url https://pypi.org/simple ruff==0.15.10
+
+      - name: Verify catalog and repository cleanliness
+        env:
+          FT3_REQUIRE_SHELL_TESTS: "1"
+        run: |
+          ruff check --no-cache ft3_tools tests
+          python -m unittest discover -s tests -v
+          python -m ft3_tools fmt --check
+          python -m ft3_tools check
+          python -m ft3_tools build
+          git diff --exit-code
+          untracked=$(git ls-files --others --exclude-standard)
+          test -z "$untracked"
+
+      - name: Filter published stable tags and build release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+        run: |
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > "$RUNNER_TEMP/raw-releases.json"
+          python -m ft3_tools release-filter \
+            --input "$RUNNER_TEMP/raw-releases.json" \
+            --output "$RUNNER_TEMP/published-tags.json"
+          python -m ft3_tools release-assets \
+            --tag "$TAG" \
+            --published-tags "$RUNNER_TEMP/published-tags.json" \
+            --out-dir "$RUNNER_TEMP/ft3-release"
+
+      - name: Record release metadata outputs
+        id: metadata
+        run: |
+          manifest="$RUNNER_TEMP/ft3-release/manifest.json"
+          tag=$(jq -er '.tag' "$manifest")
+          commit=$(jq -er '.commit' "$manifest")
+          prev_tag=$(jq -r '.previous_tag // ""' "$manifest")
+          if [[ -n "$prev_tag" ]]; then
+            prev_commit=$(git --no-replace-objects rev-parse --verify --end-of-options "refs/tags/${prev_tag}^{commit}")
+          else
+            prev_commit=""
+          fi
+          sha256sums_sha256=$(sha256sum "$RUNNER_TEMP/ft3-release/SHA256SUMS" | awk '{print $1}')
+          {
+            printf 'tag=%s\n' "$tag"
+            printf 'prev_tag=%s\n' "$prev_tag"
+            printf 'prev_commit=%s\n' "$prev_commit"
+            printf 'commit=%s\n' "$commit"
+            printf 'sha256sums_sha256=%s\n' "$sha256sums_sha256"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload release asset bundle
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ft3-release
+          path: ${{ runner.temp }}/ft3-release
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Validate uploaded artifact ID
+        id: validate-artifact-id
+        env:
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+        run: |
+          if [[ ! "$ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
+            echo "Invalid artifact ID: $ARTIFACT_ID" >&2
+            exit 1
+          fi
+
+      - name: Download exact release artifact bundle
+        id: download-artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          merge-multiple: true
+          path: ${{ runner.temp }}/ft3-release
+
+      - name: Verify downloaded release artifacts and metadata binding
+        id: verify-artifacts
+        env:
+          RELEASE_DIR: ${{ runner.temp }}/ft3-release
+          EXPECTED_TAG: ${{ needs.build.outputs.tag }}
+          EXPECTED_PREV_TAG: ${{ needs.build.outputs.prev_tag }}
+          EXPECTED_PREV_COMMIT: ${{ needs.build.outputs.prev_commit }}
+          EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
+          EXPECTED_SHA256SUMS: ${{ needs.build.outputs.sha256sums_sha256 }}
+        run: |
+          expected_all=$(printf '%s\n' \
+            FT3_Tactics.csv \
+            FT3_Tactics.json \
+            FT3_Techniques.csv \
+            FT3_Techniques.json \
+            SHA256SUMS \
+            diff.json \
+            manifest.json \
+            retired-uuids.json)
+          actual_all=$(find "$RELEASE_DIR" -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort)
+          if [[ "$actual_all" != "$expected_all" ]]; then
+            echo "Unexpected artifact file set:" >&2
+            printf '%s\n' "$actual_all" >&2
+            exit 1
+          fi
+          while IFS= read -r fname; do
+            fpath="$RELEASE_DIR/$fname"
+            if [[ -L "$fpath" || ! -f "$fpath" ]]; then
+              echo "Artifact entry is not a regular non-symlink file: $fname" >&2
+              exit 1
+            fi
+          done <<< "$expected_all"
+
+          actual_sums_sha=$(sha256sum "$RELEASE_DIR/SHA256SUMS" | awk '{print $1}')
+          if [[ "$actual_sums_sha" != "$EXPECTED_SHA256SUMS" ]]; then
+            echo "SHA256SUMS digest mismatch: got $actual_sums_sha, expected $EXPECTED_SHA256SUMS" >&2
+            exit 1
+          fi
+
+          if [[ ! -s "$RELEASE_DIR/SHA256SUMS" ]]; then
+            echo "SHA256SUMS is empty" >&2
+            exit 1
+          fi
+          last_hex=$(od -An -tx1 -j $(( $(wc -c < "$RELEASE_DIR/SHA256SUMS") - 1 )) -N 1 "$RELEASE_DIR/SHA256SUMS" | tr -d '[:space:]')
+          if [[ "$last_hex" != "0a" ]]; then
+            echo "SHA256SUMS must end with a newline" >&2
+            exit 1
+          fi
+
+          expected_hashed=$(printf '%s\n' \
+            FT3_Tactics.csv \
+            FT3_Tactics.json \
+            FT3_Techniques.csv \
+            FT3_Techniques.json \
+            diff.json \
+            manifest.json \
+            retired-uuids.json)
+          listed_names=()
+          while IFS= read -r line || [[ -n "$line" ]]; do
+            if [[ ! "$line" =~ ^[0-9a-f]{64}\ \ ([A-Za-z0-9._-]+)$ ]]; then
+              echo "Malformed SHA256SUMS line: $line" >&2
+              exit 1
+            fi
+            listed_names+=("${BASH_REMATCH[1]}")
+          done < "$RELEASE_DIR/SHA256SUMS"
+          actual_hashed=$(printf '%s\n' "${listed_names[@]}" | LC_ALL=C sort)
+          if [[ "$actual_hashed" != "$expected_hashed" ]]; then
+            echo "SHA256SUMS filename set mismatch" >&2
+            exit 1
+          fi
+
+          (cd "$RELEASE_DIR" && sha256sum --strict -c SHA256SUMS)
+
+          jq -se \
+            --arg tag "$EXPECTED_TAG" \
+            --arg commit "$EXPECTED_COMMIT" \
+            --arg prev_tag "$EXPECTED_PREV_TAG" \
+            '
+              length == 1 and
+              (.[0] |
+                .schema_version == 1 and
+                .tag == $tag and
+                .commit == $commit and
+                has("previous_tag") and
+                (if $prev_tag == "" then .previous_tag == null else .previous_tag == $prev_tag end)
+              )
+            ' "$RELEASE_DIR/manifest.json" >/dev/null
+
+          jq -se \
+            --arg prev_tag "$EXPECTED_PREV_TAG" \
+            --arg prev_commit "$EXPECTED_PREV_COMMIT" \
+            '
+              length == 1 and
+              (.[0] |
+                .schema_version == 1 and
+                has("base_ref") and
+                has("base_commit") and
+                (if $prev_tag == "" then
+                  .initial_release == true and
+                  .base_ref == null and
+                  .base_commit == null
+                else
+                  .initial_release == false and
+                  .base_ref == $prev_tag and
+                  .base_commit == $prev_commit
+                end)
+              )
+            ' "$RELEASE_DIR/diff.json" >/dev/null
+
+      - name: Re-verify remote tag, monotonicity, and publish release
+        id: publish-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_DIR: ${{ runner.temp }}/ft3-release
+          TAG: ${{ needs.build.outputs.tag }}
+          EXPECTED_PREV_TAG: ${{ needs.build.outputs.prev_tag }}
+          EXPECTED_PREV_COMMIT: ${{ needs.build.outputs.prev_commit }}
+          EXPECTED_COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          peel_tag() {
+            local target="$1"
+            local obj_json obj_type obj_sha tag_json depth=0
+            obj_json=$(gh api "repos/$GH_REPO/git/ref/tags/$target")
+            obj_type=$(printf '%s' "$obj_json" | jq -er '.object.type')
+            obj_sha=$(printf '%s' "$obj_json" | jq -er '.object.sha')
+            while [[ "$obj_type" == "tag" ]]; do
+              depth=$((depth + 1))
+              if [[ "$depth" -gt 20 ]]; then
+                echo "Tag indirection exceeded max depth for $target" >&2
+                exit 1
+              fi
+              tag_json=$(gh api "repos/$GH_REPO/git/tags/$obj_sha")
+              obj_type=$(printf '%s' "$tag_json" | jq -er '.object.type')
+              obj_sha=$(printf '%s' "$tag_json" | jq -er '.object.sha')
+            done
+            if [[ "$obj_type" != "commit" ]]; then
+              echo "Tag $target resolved to non-commit type: $obj_type" >&2
+              exit 1
+            fi
+            printf '%s\n' "$obj_sha"
+          }
+
+          remote_commit=$(peel_tag "$TAG")
+          if [[ "$remote_commit" != "$EXPECTED_COMMIT" ]]; then
+            echo "Remote tag $TAG moved to $remote_commit (expected $EXPECTED_COMMIT)" >&2
+            exit 1
+          fi
+
+          tmp_err=$(mktemp)
+          tmp_releases=$(mktemp)
+          trap 'rm -f "$tmp_err" "$tmp_releases"' EXIT
+
+          rc=0
+          out=$(gh api --include "repos/$GH_REPO/releases/tags/$TAG" 2>"$tmp_err") || rc=$?
+          status_line="${out%%$'\n'*}"
+          status_line="${status_line%$'\r'}"
+          if [[ "$status_line" =~ ^HTTP/[0-9.]+\ 200([[:space:]]|$) ]]; then
+            echo "Published release already exists for $TAG" >&2
+            exit 1
+          elif [[ "$status_line" =~ ^HTTP/[0-9.]+\ 404([[:space:]]|$) ]]; then
+            if [[ "$rc" -eq 0 ]]; then
+              echo "Unexpected zero exit status on HTTP 404 for $TAG" >&2
+              exit 1
+            fi
+          else
+            err_msg=$(cat "$tmp_err")
+            echo "Unexpected HTTP response checking release for $TAG (rc=$rc): $status_line${err_msg:+ | stderr: $err_msg}" >&2
+            exit 1
+          fi
+
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > "$tmp_releases"
+
+          jq -e --arg tag "$TAG" '
+            if (type == "array" and
+                all(.[]; type == "array" and all(.[]; type == "object" and (.draft | type == "boolean") and (.prerelease | type == "boolean")))) | not
+            then error("invalid releases payload")
+            elif (all((add // [])[]; ((.draft == true) and (.tag_name == $tag)) | not)) | not
+            then error("draft release already exists for tag")
+            else true
+            end
+          ' "$tmp_releases" >/dev/null
+
+          jq -e \
+            --arg tag "$TAG" \
+            --arg prev_tag "$EXPECTED_PREV_TAG" \
+            '
+              def is_semver: type == "string" and test("^v(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})\\.(0|[1-9][0-9]{0,17})\\z");
+              def semver_key: ltrimstr("v") | split(".") | map([length, .]);
+              if (($tag | is_semver) | not) then error("invalid target tag") else . end |
+              ((add // []) | map(select(.draft == false and .prerelease == false) | .tag_name)) as $stable |
+              if (all($stable[]; is_semver) | not) then error("malformed stable tag") else . end |
+              if (all($stable[]; semver_key < ($tag | semver_key)) and
+                  ((if ($stable | length) == 0 then "" else ($stable | max_by(semver_key)) end) == $prev_tag))
+              then true
+              else error("published stable releases changed since build")
+              end
+            ' "$tmp_releases" >/dev/null
+
+          if [[ -n "$EXPECTED_PREV_TAG" ]]; then
+            prev_remote=$(peel_tag "$EXPECTED_PREV_TAG")
+            if [[ "$prev_remote" != "$EXPECTED_PREV_COMMIT" ]]; then
+              echo "Previous tag $EXPECTED_PREV_TAG moved to $prev_remote (expected $EXPECTED_PREV_COMMIT)" >&2
+              exit 1
+            fi
+            cmp_status=$(gh api "repos/$GH_REPO/compare/${EXPECTED_PREV_COMMIT}...${EXPECTED_COMMIT}" --jq '.status')
+            if [[ "$cmp_status" != "ahead" && "$cmp_status" != "identical" ]]; then
+              echo "Commit $EXPECTED_COMMIT is not ahead/identical to $EXPECTED_PREV_COMMIT (got $cmp_status)" >&2
+              exit 1
+            fi
+          fi
+
+          create_args=("$TAG" --verify-tag --generate-notes)
+          if [[ -n "$EXPECTED_PREV_TAG" ]]; then
+            create_args+=(--notes-start-tag "$EXPECTED_PREV_TAG")
+          fi
+          gh release create "${create_args[@]}" \
+            "$RELEASE_DIR/FT3_Tactics.csv" \
+            "$RELEASE_DIR/FT3_Tactics.json" \
+            "$RELEASE_DIR/FT3_Techniques.csv" \
+            "$RELEASE_DIR/FT3_Techniques.json" \
+            "$RELEASE_DIR/SHA256SUMS" \
+            "$RELEASE_DIR/diff.json" \
+            "$RELEASE_DIR/manifest.json" \
+            "$RELEASE_DIR/retired-uuids.json"

@@ -33,6 +33,22 @@ jobs:
           python -m pip --isolated install --no-cache-dir --disable-pip-version-check
           '--only-binary=:all:' --index-url https://pypi.org/simple ruff==0.15.10
       - run: ruff check ft3_tools tests
+      - name: Lint GitHub workflows
+        shell: bash --noprofile --norc -euo pipefail {0}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          ACTIONLINT_TGZ="$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz"
+          SHELLCHECK_TXZ="$RUNNER_TEMP/shellcheck-v0.10.0.linux.x86_64.tar.xz"
+          curl -fsSL -o "$ACTIONLINT_TGZ" "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+          curl -fsSL -o "$SHELLCHECK_TXZ" "https://github.com/koalaman/shellcheck/releases/download/v0.10.0/shellcheck-v0.10.0.linux.x86_64.tar.xz"
+          printf '%s  %s\n' \
+            "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8" "$ACTIONLINT_TGZ" \
+            "6c881ab0698e4e6ea235245f22832860544f17ba386442fe7e9d629f8cbedf87" "$SHELLCHECK_TXZ" \
+            | sha256sum -c -
+          tar -xzf "$ACTIONLINT_TGZ" -C "$RUNNER_TEMP/bin" actionlint
+          tar -xJf "$SHELLCHECK_TXZ" -C "$RUNNER_TEMP/bin" --strip-components=1 shellcheck-v0.10.0/shellcheck
+          chmod +x "$RUNNER_TEMP/bin/actionlint" "$RUNNER_TEMP/bin/shellcheck"
+          "$RUNNER_TEMP/bin/actionlint" -shellcheck "$RUNNER_TEMP/bin/shellcheck" -config-file .github/actionlint.yaml
 
   validate:
     strategy:
@@ -52,7 +68,10 @@ jobs:
       - run: >-
           python -m pip --isolated install --no-cache-dir --disable-pip-version-check
           '--only-binary=:all:' --index-url https://pypi.org/simple -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+      - name: Run unit tests
+        env:
+          FT3_REQUIRE_SHELL_TESTS: ${{ runner.os == 'Linux' && matrix.python-version == '3.12' && '1' || '0' }}
+        run: python -m unittest discover -s tests -v
       - run: python -m ft3_tools fmt --check
       - run: python -m ft3_tools check
       - run: python -m ft3_tools build
