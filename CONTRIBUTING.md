@@ -53,7 +53,7 @@ To make changes yourself, follow these steps:
    }
    ```
 
-5. Include both the YAML and generated-file changes in your [pull request](https://help.github.com/articles/creating-a-pull-request-from-a-fork/). Explain any change to the field contract, IDs, order, or `catalog/reference-exceptions.json`.
+5. Include both the YAML and generated-file changes in your [pull request](https://help.github.com/articles/creating-a-pull-request-from-a-fork/). Explain any change to the field contract, IDs, order, or `catalog/reference-exceptions.json`. See [the maintenance guide](docs/development/maintaining.md) for day-2 lifecycle playbooks and bulk-update rules.
 
 ## Contributor License Agreement ([CLA](https://en.wikipedia.org/wiki/Contributor_License_Agreement))
 
