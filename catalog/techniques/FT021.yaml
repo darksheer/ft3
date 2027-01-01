@@ -1,0 +1,83 @@
+id: FT021
+stix_id: attack-pattern--d8664190-54cf-43d3-8938-59a626571455
+uuid: d8664190-54cf-43d3-8938-59a626571455
+name: Social Media Impersonation
+description: 'Adversaries may present fake, look-alike, or compromised social media
+  accounts, profiles, or pages as a trusted person, executive, brand, or business
+  in order to deceive that identity''s contacts and customers. The defining behavior
+  is the false trusted identity presented to the target, which conceals who actually
+  controls the interaction. Obtaining the account is covered by Acquire Access: Social
+  Media Accounts (FT007.010), Compromise Accounts: Social Media Accounts (FT008.003),
+  or Establish Accounts: Social Media Accounts (FT010.003). When an impersonating
+  account sends a lure that seeks credentials or delivers malware, Social Media Phishing
+  (FT018) applies as well.
+
+
+  Execution: An operator may copy names, images, branding, or organizational affiliations
+  onto a new profile or page, or misuse a taken-over business account, so that posts
+  and messages appear to come from the trusted identity. The impersonator may then
+  solicit payments, purchases, donations, or private information. A fictional persona
+  that does not claim to be a real person or organization is not impersonation.
+
+
+  Examples:
+
+
+  - Creating a look-alike executive profile to ask employees or partners for an urgent
+  transfer or for confidential information.
+
+  - Running a fake brand-support account that answers customer complaints and asks
+  for a fee or payment details to resolve them.
+
+  - Using a compromised business account to announce a fraudulent giveaway, fundraiser,
+  or investment offer under the business''s name.
+
+  - Creating a fake storefront page in a brand''s name to sell counterfeit or non-existent
+  products.
+
+
+  Goals: Exploit trust in the impersonated identity to obtain payments, purchases,
+  or information. Consequences for the impersonated person or business can include
+  financial loss to their customers, lost customer trust, reputational damage, and
+  the cost of responding. Misinformation, defamatory campaigns, and harassment conducted
+  without a false trusted identity fall outside this technique.'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Defense Evasion & Obfuscation
+detection: 'Monitor social media with brand and keyword alerts for accounts, pages,
+  and posts that use the organization''s names, images, or branding. Compare an account''s
+  claimed identity, profile images, affiliations, and linked domains with the organization''s
+  authorized accounts. Reports from the impersonated person or business, or from customers
+  who were contacted, can corroborate an unauthorized claim. A similar name or a new
+  account alone does not establish impersonation.
+
+
+  Educate employees and customers on which accounts are official and how to report
+  impersonation. Multi-factor authentication and regular security reviews protect
+  official accounts from takeover, but do not prevent someone creating a look-alike
+  profile.
+
+
+  Use by Fraud Detection and Analysis Teams: Analysis teams can use social listening
+  tools and threat intelligence to find impersonating accounts early, and should know
+  each platform''s abuse-reporting and account-recovery procedures before they are
+  needed. Evidence from private messages and account-control history usually has to
+  come from the platform, the account owner, or the affected recipient. Report impersonating
+  accounts and linked fraudulent content for takedown, and prepare contingency plans
+  with pre-authorized public messaging for when an official account is compromised
+  or impersonated. After an incident, investigate its source and method to update
+  defenses.'
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

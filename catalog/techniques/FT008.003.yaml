@@ -1,0 +1,72 @@
+id: FT008.003
+stix_id: attack-pattern--39e2f3d7-5a09-4e33-be84-194b1c732e27
+uuid: 39e2f3d7-5a09-4e33-be84-194b1c732e27
+name: 'Compromise Accounts: Social Media Accounts'
+description: 'Adversaries may gain unauthorized control of an existing social media
+  account on platforms such as Facebook, Twitter, LinkedIn, and Instagram to obtain
+  a trusted identity and audience for financial fraud. The defining behavior is taking
+  over an account without its owner''s authorization. Accounts with a large following
+  or verified status are especially valuable. Buying access to an account that someone
+  else compromised is covered by Acquire Access: Social Media Accounts (FT007.010).
+
+
+  Execution: An attacker may capture the owner''s credentials through phishing, reuse
+  leaked credentials through credential stuffing, steal an authenticated session through
+  malware, exploit a platform vulnerability, or manipulate account recovery or customer
+  support processes to gain control.
+
+
+  Examples:
+
+
+  - Sending the owner a direct message or email that links to a counterfeit platform
+  login page, then using the captured credentials. When the lure is delivered over
+  social media it is also Social Media Phishing (FT018).
+
+  - Running automated credential stuffing against accounts with reused passwords.
+
+  - Abusing recovery or support procedures to replace the owner''s access details.
+
+
+  Goals: Control an account whose followers already trust it, then use it to promote
+  fake investments or counterfeit products, run fraudulent fundraisers or payment
+  requests, send phishing or malware links to the owner''s contacts, or sell fake
+  influence services. The attacker may also sell access to the account. Posing as
+  the owner or brand through the account is Social Media Impersonation (FT021).'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Resource Development
+detection: 'Account owners and platforms can correlate suspicious logins or session
+  use with unexpected changes to credentials, recovery details, MFA settings, devices,
+  or administrators, and with the owner losing access. Sudden changes in posting behavior
+  or language and uncharacteristic outgoing messages are further signs of compromise.
+  Compare these events with the owner''s authorized activity; an unfamiliar login
+  or an unusual post alone does not establish a takeover.
+
+
+  Strong unique passwords, multi-factor authentication (phishing-resistant where available),
+  and controls on account recovery reduce opportunities for takeover. Monitoring marketplaces
+  where accounts are bought and sold can reveal accounts that have already been compromised.
+
+
+  Use by Fraud Detection and Analysis Teams: Fraud teams usually see public content
+  or victim reports rather than authentication logs. Coordinate with the account owner
+  and the platform to confirm the takeover and regain control quickly. Network analysis
+  can link compromised accounts to each other and to fraudulent financial activity,
+  and working with financial institutions to trace payments made for stolen accounts
+  can uncover larger fraud networks. Reports that an account is for sale support an
+  investigation into its acquisition but do not show how it was originally compromised.'
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT008
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

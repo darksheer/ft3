@@ -1,0 +1,72 @@
+id: FT007.005
+stix_id: attack-pattern--79258325-51c1-4742-8e9d-2a00f8519c95
+uuid: 79258325-51c1-4742-8e9d-2a00f8519c95
+name: 'Acquire Access: Hijacked VPS'
+description: 'Adversaries may take unauthorized control of an existing Virtual Private
+  Server (VPS) instance or account to gain a remote platform for financial fraud.
+  A hijacked VPS offers scalability and reliable access while obscuring the adversary''s
+  own infrastructure. It can host malware command and control (C2) servers or phishing
+  websites, or serve as a pivot point for attacks against financial targets.
+
+
+  Execution: Attackers may use compromised VPS credentials, guess weak passwords,
+  or exploit vulnerabilities in VPS management software to take over an existing account
+  or instance. Once in control, they may launch DDoS attacks, exfiltrate data, or
+  host malicious sites that capture financial customers'' credentials.
+
+
+  Examples:
+
+
+  - Conducting brute force or dictionary attacks against the management console of
+  an existing VPS account.
+
+  - Using stolen VPS account credentials to change access settings and operate an
+  existing instance without the owner''s authorization.
+
+  - Exploiting vulnerabilities in a VPS control panel or other management software
+  to gain unauthorized control.
+
+
+  Goals: The adversary may use the hijacked VPS to hide their location and IP address,
+  maintain a foothold, host phishing pages, store stolen data, run botnets, or masquerade
+  as a legitimate entity in financial transactions.'
+url: ''
+created: 01/30/2024
+last_modified: 11/19/2026
+domain: ft3
+version: V.1
+tactics: Resource Development
+detection: 'VPS owners and providers can review available authentication and management
+  logs for failed login bursts followed by a successful login, access from an unfamiliar
+  location or device, unexpected account recovery or MFA changes, new administrative
+  users or keys, and unapproved changes to instance or network settings. Compare these
+  events with the owner''s authorized activity; a login anomaly alone does not establish
+  a takeover. MFA, strong credentials, and timely patching can reduce opportunities
+  for unauthorized access.
+
+
+  Provider or owner network telemetry may reveal newly hosted phishing pages, unusual
+  outbound connections, or other misuse after control changes. Those downstream signals
+  warrant investigation but do not by themselves show how the VPS was acquired. Reports
+  of phishing or financial fraud can help identify affected infrastructure and support
+  provider action.
+
+
+  Use by Fraud Detection and Analysis Teams: Financial institutions may see transactions
+  or requests from VPS addresses, anomalous transaction locations, unusually high
+  request volumes, or links to known malicious domains. These are possible downstream
+  misuse signals, not direct evidence of VPS hijacking. When warranted, coordinate
+  with the VPS owner or provider to correlate them with authorization and management
+  events before attributing the activity to a hijacked VPS.'
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT007
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

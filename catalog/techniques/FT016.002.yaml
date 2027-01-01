@@ -1,0 +1,24 @@
+id: FT016.002
+stix_id: attack-pattern--fdcbec0c-8c0e-4e03-a59d-43f2c08fff20
+uuid: fdcbec0c-8c0e-4e03-a59d-43f2c08fff20
+name: 'Phishing: Self Serve PII'
+description: 'Victims are tricked into giving personal and account information through
+  phishing requests, enabling attackers to reset 2FA devices '
+url: ''
+created: 01/30/2024
+last_modified: 01/30/2024
+domain: ft3
+version: V.1
+tactics: Initial Access
+detection: ''
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT016
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''
