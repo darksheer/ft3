@@ -5,6 +5,7 @@ This guide documents day-to-day invariants, manual lifecycle playbooks, programm
 - For clean-checkout verification commands, see [verification.md](verification.md).
 - For the YAML migration baseline and SHA-256 record, see [yaml-migration.md](yaml-migration.md).
 - For general contribution workflow and CLA steps, see [CONTRIBUTING.md](../../CONTRIBUTING.md).
+- For optional editor Draft-07 schema hints, see [schemas/README.md](../../schemas/README.md).
 
 > **Governance note:** Items labeled **proposed maintainer policy** or **convention (not enforced)** (such as SemVer release tags, branch protection/`CODEOWNERS` settings, `last_modified` bump/exemption rules, and `order.yaml` insertion grouping) reflect proposed upstream conventions for `stripe/ft3`, not pre-existing enforced tooling. Permanent display-ID reservation and newly minted active successor rules for declared `revoked` entries in `catalog/retired-uuids.json` are enforced by `check_uuid_permanence()` in CI.
 
@@ -41,7 +42,7 @@ The four root catalog files (`FT3_Tactics.json`, `FT3_Techniques.json`, `Fraud T
 
 ### Exact CI scope for UUID permanence
 
-In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. During the initial transition, if the base commit does not yet contain `catalog/retired-uuids.json`, the workflow temporarily accepts an empty baseline registry (`load_catalog()` still requires the file on `HEAD`). All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
+In [`.github/workflows/catalog.yml`](../../.github/workflows/catalog.yml), the `Check technique UUID permanence` step executes **only** when `github.event_name == 'pull_request' && runner.os == 'Linux' && matrix.python-version == '3.12'`. It unconditionally requires `catalog/retired-uuids.json` on both the base commit (`allow_missing_registry=False`) and `HEAD`. All six matrix cells (`ubuntu-latest`, `macos-latest`, `windows-latest` × Python `3.12`, `3.13`) run `unittest`, `ft3_tools check`, `ft3_tools build`, `git diff --exit-code`, and clean working-tree verification; `lint` runs `ruff==0.15.10` on `ubuntu-latest`.
 
 ---
 

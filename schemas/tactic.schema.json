@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FT3 V1 Tactic",
+  "type": "object",
+  "required": [
+    "ID",
+    "stix_id",
+    "name",
+    "description",
+    "url",
+    "created",
+    "last_modified",
+    "domain",
+    "version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "ID": {
+      "type": "string",
+      "pattern": "^FTA[0-9]{3}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "stix_id": {
+      "type": "string",
+      "const": "",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[ \\t\\n\\r\\f\\v]|[ \\t\\n\\r\\f\\v]$"
+          }
+        },
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "description": {
+      "type": "string",
+      "pattern": "[^ \\t\\n\\r\\f\\v]",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "url": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "created": {
+      "type": "string",
+      "pattern": "^(?:0[1-9]|1[0-2])/(?:0[1-9]|[12][0-9]|3[01])/[0-9]{4}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "last_modified": {
+      "type": "string",
+      "pattern": "^(?:0[1-9]|1[0-2])/(?:0[1-9]|[12][0-9]|3[01])/[0-9]{4}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "const": "ft3",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "version": {
+      "type": "string",
+      "const": "V.1",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    }
+  }
+}

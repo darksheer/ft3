@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FT3 V1 Catalog Order",
+  "type": "object",
+  "required": [
+    "tactics",
+    "techniques"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "tactics": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^FTA[0-9]{3}$"
+      }
+    },
+    "techniques": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^FT[0-9]{3}(?:\\.[0-9]{3})?$"
+      }
+    }
+  }
+}

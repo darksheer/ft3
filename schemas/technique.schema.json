@@ -1,0 +1,282 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "FT3 V1 Technique",
+  "type": "object",
+  "required": [
+    "id",
+    "stix_id",
+    "uuid",
+    "name",
+    "description",
+    "url",
+    "created",
+    "last_modified",
+    "domain",
+    "version",
+    "tactics",
+    "detection",
+    "data sources",
+    "is_sub-technique",
+    "sub-technique of",
+    "defenses_bypassed",
+    "contributors",
+    "permissions_required",
+    "supports_remote",
+    "system_requirements",
+    "impact_type",
+    "effective_permissions",
+    "relationship_citations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^FT[0-9]{3}(?:\\.[0-9]{3})?$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "stix_id": {
+      "type": "string",
+      "pattern": "^attack-pattern--[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[ \\t\\n\\r\\f\\v]|[ \\t\\n\\r\\f\\v]$"
+          }
+        },
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "description": {
+      "type": "string",
+      "pattern": "[^ \\t\\n\\r\\f\\v]",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "url": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "created": {
+      "type": "string",
+      "pattern": "^(?:0[1-9]|1[0-2])/(?:0[1-9]|[12][0-9]|3[01])/[0-9]{4}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "last_modified": {
+      "type": "string",
+      "pattern": "^(?:0[1-9]|1[0-2])/(?:0[1-9]|[12][0-9]|3[01])/[0-9]{4}$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "const": "ft3",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "version": {
+      "type": "string",
+      "const": "V.1",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "tactics": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "detection": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "data sources": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "is_sub-technique": {
+      "type": "string",
+      "enum": [
+        "TRUE",
+        "FALSE"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "sub-technique of": {
+      "type": "string",
+      "pattern": "^(?:|FT[0-9]{3})$",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "defenses_bypassed": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "contributors": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "permissions_required": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "supports_remote": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "system_requirements": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "impact_type": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "effective_permissions": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    },
+    "relationship_citations": {
+      "type": "string",
+      "allOf": [
+        {
+          "not": {
+            "pattern": "^[=+\\-@\\t\\n\\r\uff1d\uff0b\uff0d\uff20]"
+          }
+        }
+      ]
+    }
+  }
+}
