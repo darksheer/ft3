@@ -1,0 +1,55 @@
+id: FT057
+stix_id: attack-pattern--9b2feb70-6a71-4037-8505-eeb2870a6bf0
+uuid: 9b2feb70-6a71-4037-8505-eeb2870a6bf0
+name: Synthetic Identity Fabrication and Seasoning
+description: 'Adversaries construct novel synthetic consumer or business identities
+  by blending real attributes (such as a valid tax ID or registered address) with
+  fabricated names, contact details, and digital footprints, then nurture those identities
+  over time to build trust, credit lines, or processing limits before executing downstream
+  fraud.
+
+
+  Execution: Operators assemble identities using non-matching attribute tuples, register
+  corresponding email domains, VoIP numbers, social profiles, and bank accounts, and
+  maintain low-risk, timely repayments or legitimate-looking micro-orders over weeks
+  or months to elevate underwriting tiers and payout limits.
+
+
+  Examples:
+
+  - Pairing a real beneficial owner''s tax identifier with a fabricated name, phone,
+  and virtual mailbox across multiple merchant applications.
+
+  - Executing small, clean buy-now-pay-later repayments for several cycles to unlock
+  maximum credit limits across affiliated platforms.
+
+  - Recycling identical physical addresses, IP ranges, or bank routing numbers across
+  seemingly unrelated thin-file profiles.
+
+
+  Goals: Evade stolen-identity mismatch alerts, pass automated KYC/KYB onboarding
+  checks, establish elevated trust scores or instant-payout eligibility, and prepare
+  high-limit accounts for eventual abandonment or loss.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Resource Development
+detection: Run graph-based identity linking across onboarding attributes (shared devices,
+  emails, phone carriers, mailing drops, tax IDs, and funding accounts) to expose
+  synthetic clusters that appear unique individually. Flag thin-file histories paired
+  with newly minted digital footprints, rapid progression through credit or volume
+  tiers followed by abrupt high-value utilization spikes, and inconsistencies between
+  identity issuance timelines and claimed age or business tenure.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

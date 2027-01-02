@@ -92,7 +92,7 @@ Both operations preserve `uuid` and `stix_id` unchanged and bump `last_modified`
 - **Renaming a tactic `name`:**
   1. Update `name` and bump `last_modified` *(convention, not enforced)* in `catalog/tactics/FTA###.yaml`.
   2. Update `tactics:` and bump `last_modified` *(convention, not enforced)* on **every** referencing technique YAML in the same PR.
-  3. Reconcile `catalog/reference-exceptions.json` whenever tactic membership changes — **including findings resolved solely by renaming a tactic to match an existing unresolved reference** (hypothetical example: renaming `FTA004` `Execution` → `Discovery & Profiling` resolves all four `FT027*` accepted findings with zero technique rewrites; leaving them behind fails `load_catalog()`).
+  3. Reconcile `catalog/reference-exceptions.json` whenever tactic membership changes — **including findings resolved solely by renaming a tactic to match an existing unresolved reference** (hypothetical example: renaming `FTA004` `Execution` → `Discovery & Profiling` resolves all four `FT027*` accepted findings while also requiring `FT065.yaml`'s `tactics` and `last_modified` to be updated to match the renamed tactic; leaving stale exceptions or outdated technique references behind fails `load_catalog()`).
 - **Renumbering a tactic `ID` (`FTA###`):**
   There is **no** automated tactic permanence guard in CI, and renumbering a tactic `ID` is a **breaking change** for consumers keying on tactic IDs. Mechanically, in one PR:
   1. Rename `catalog/tactics/<old>.yaml` → `catalog/tactics/<new>.yaml`.
@@ -111,7 +111,7 @@ Rules for renumbering:
   4. Preserve `uuid` and `stix_id` unchanged, and bump `last_modified` *(convention, not enforced)*.
   5. Record the freed `old_id` in `catalog/retired-uuids.json` under `renumbered_ids` (sorted by `(old_id, uuid)`) so it is permanently reserved and never reused.
   6. Rekey any unresolved matching entries in `catalog/reference-exceptions.json` for **every** changed technique ID (including standalone child renumbers such as `FT027.001` → `FT027.004` still referencing `"Discovery & Profiling"` — removing only findings that are actually resolved).
-- **Parent technique renumber (e.g., `FT027` → `FT057`):** apply the steps above to the parent **and all children in the same PR** (for example, `FT027.001` → `FT057.001`, updating `sub-technique of` on every child, replacing each entry in `catalog/order.yaml`, recording every freed `old_id` in `renumbered_ids`, rekeying matching unresolved exceptions, and bumping `last_modified` on every modified record while keeping each continuing record's UUID unchanged).
+- **Parent technique renumber (e.g., `FT027` → `FT098`):** apply the steps above to the parent **and all children in the same PR** (for example, `FT027.001` → `FT098.001`, updating `sub-technique of` on every child, replacing each entry in `catalog/order.yaml`, recording every freed `old_id` in `renumbered_ids`, rekeying matching unresolved exceptions, and bumping `last_modified` on every modified record while keeping each continuing record's UUID unchanged).
 
 ### Operation 7 — Split, merge, deprecate, or retire techniques
 
@@ -124,7 +124,7 @@ Rules for renumbering:
   2. Remove the retired ID(s) from `catalog/order.yaml`.
   3. Add exact sorted `retired` entry/entries to `catalog/retired-uuids.json` (using immutable successor UUIDv4s in `replaced_by` when `status == "revoked"`).
   4. Create and order replacement YAML record(s) with freshly minted UUIDv4(s) when `status == "revoked"`.
-  5. For any child being re-parented to another active top-level technique, apply Operation 6 (rename child YAML, update `id`, `sub-technique of`, `order.yaml`, and `last_modified`, preserve `uuid`/`stix_id`, record its `renumbered_ids` entry, and **rekey** — do not delete — any unresolved exception such as `FT027.001` → `FT057.001` still referencing `"Discovery & Profiling"`).
+  5. For any child being re-parented to another active top-level technique, apply Operation 6 (rename child YAML, update `id`, `sub-technique of`, `order.yaml`, and `last_modified`, preserve `uuid`/`stix_id`, record its `renumbered_ids` entry, and **rekey** — do not delete — any unresolved exception such as `FT027.001` → `FT098.001` still referencing `"Discovery & Profiling"`).
   6. Remove exceptions from `catalog/reference-exceptions.json` only for **retired** records and **resolved** findings.
   7. Run `python -m ft3_tools build` and verify.
 - **Immutability & remedy policy:** once merged under protected integration-branch controls, entries in `catalog/retired-uuids.json` are **permanent and append-only**. `check_uuid_permanence()` rejects edits, deletions, fabricated entries, and retiring the final active technique (while undeclared semantic splits/merges and misclassified `deprecated` entries absorbing content into existing records remain a maintainer-review responsibility). If a technique was mistakenly retired, the remedy is a forward PR adding a new active technique with a fresh UUID and ID. Until STIX retired-object mapping lands, any `retired` entry blocks `export-stix`, `release-assets`, and the live STIX test (`renumbered_ids` alone remains supported); do not merge retirements before that follow-up.
@@ -140,7 +140,7 @@ Rules for renumbering:
         "uuid": "11111111-1111-4111-8111-111111111111",
         "status": "revoked",
         "date": "02/01/2026",
-        "reason": "Replaced by FT057",
+        "reason": "Replaced by FT098",
         "replaced_by": [
           "22222222-2222-4222-8222-222222222222"
         ]
@@ -151,7 +151,7 @@ Rules for renumbering:
         "old_id": "FT013",
         "uuid": "33333333-3333-4333-8333-333333333333",
         "date": "02/01/2026",
-        "reason": "Renumbered to FT058"
+        "reason": "Renumbered to FT099"
       }
     ]
   }
@@ -272,7 +272,7 @@ This chapter records **proposed maintainer policies** for `stripe/ft3` beyond cu
 - **Non-breaking / coordinated schema evolution:** adding new techniques or tactics, prose fixes, or coordinated addition of a new JSON key paired with trailing CSV column #24+.
 
 > **Two implementation traps before adding technique field #24+:**
-> 1. **`TECHNIQUE_CSV_FIELDS` derivation:** [`ft3_tools/catalog.py`](../../ft3_tools/catalog.py) currently derives `TECHNIQUE_CSV_FIELDS` as `(all non-uuid JSON fields) + ("uuid",)`. Appending a field to `TECHNIQUE_JSON_FIELDS` would shift `uuid` from column 23 to column 24 (a breaking CSV change caught by `tests/test_export.py`). Any additive field must change the derivation to `(existing_non_uuid_fields) + ("uuid",) + NEW_FIELDS`, add a regression test asserting `TECHNIQUE_CSV_FIELDS[22] == "uuid"`, include a new-record constructor default or CLI flag, a 24-field creation regression test, and predecessor comparison coverage, and update every active technique YAML record (currently 137, checked dynamically against `catalog/order.yaml`), `catalog.py`, `export.py`, [`ft3_tools/author.py`](../../ft3_tools/author.py), schemas, tests, and docs in the same PR.
+> 1. **`TECHNIQUE_CSV_FIELDS` derivation:** [`ft3_tools/catalog.py`](../../ft3_tools/catalog.py) currently derives `TECHNIQUE_CSV_FIELDS` as `(all non-uuid JSON fields) + ("uuid",)`. Appending a field to `TECHNIQUE_JSON_FIELDS` would shift `uuid` from column 23 to column 24 (a breaking CSV change caught by `tests/test_export.py`). Any additive field must change the derivation to `(existing_non_uuid_fields) + ("uuid",) + NEW_FIELDS`, add a regression test asserting `TECHNIQUE_CSV_FIELDS[22] == "uuid"`, include a new-record constructor default or CLI flag, a 24-field creation regression test, and predecessor comparison coverage, and update all active technique YAML records (checked dynamically against `catalog/order.yaml`), `catalog.py`, `export.py`, [`ft3_tools/author.py`](../../ft3_tools/author.py), schemas, tests, and docs in the same PR.
 > 2. **Historical baseline compatibility:** A strict historical baseline loader enforcing only the current field set will break PR permanence checks and diffs across a 23-field → 24-field transition unless it ships in the same PR with version-aware schema acceptance (still rejecting arbitrary missing/unknown keys), explicit missing-field diff semantics, and cross-version regression fixtures.
 
 ### Enforcement review boundary (proposed repository settings)

@@ -1,0 +1,54 @@
+id: FT058
+stix_id: attack-pattern--0053b892-bc71-42bc-9b5e-3b4c51139492
+uuid: 0053b892-bc71-42bc-9b5e-3b4c51139492
+name: Complicit and Mule Merchant Proceeds Routing
+description: 'Adversaries recruit, compensate, or collude with ostensibly legitimate
+  merchant accounts to accept and settle proceeds from unrelated scams, card fraud,
+  or illicit sales through standard card and digital-wallet checkouts, obscuring the
+  true beneficiary of the funds.
+
+
+  Execution: Instead of registering an overtly fake storefront, operators direct victims
+  of authorized-push scams or stolen-card campaigns to pay checkout links or invoices
+  issued by a complicit or mule merchant. The merchant retains a commission and forwards
+  the remaining settlement via external transfers, crypto, or affiliated payouts.
+
+
+  Examples:
+
+  - Directing social-engineering victims to pay fake consultation or invoice links
+  hosted under an unrelated local-services merchant account.
+
+  - Pooling high-value card-not-present payments through a recruited mule business
+  whose stated merchant category does not match transaction sizes.
+
+  - Paying a small fee per settled batch to an active merchant that routes proceeds
+  onward to off-platform wallets.
+
+
+  Goals: Inherit the credibility and clean processing history of an established merchant
+  account, disguise victim-to-scammer payment flows as ordinary commerce, and delay
+  processor detection and reserve holds.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Financial Evasion, Laundering & Cash-Out
+detection: Monitor abrupt shifts in average ticket size, customer geography, payment-link
+  usage, and merchant category behavior relative to an account's historical baseline.
+  Flag merchants receiving payments with mismatched descriptor complaints, victim
+  reports citing unrelated goods or services, or rapid onward transfers immediately
+  after settlement. Cross-check invoice descriptions, checkout referrers, and beneficial-owner
+  relationships for signs of third-party laundering or pass-through factoring.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

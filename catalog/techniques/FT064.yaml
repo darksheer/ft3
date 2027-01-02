@@ -1,0 +1,56 @@
+id: FT064
+stix_id: attack-pattern--42695501-20c5-4edf-a341-6fc024a0c4f9
+uuid: 42695501-20c5-4edf-a341-6fc024a0c4f9
+name: Threshold Structuring and Split-Payout Evasion
+description: 'Adversaries deliberately fragment an identifiable aggregate illicit
+  balance, refund pool, or payout sum into multiple linked smaller transfers across
+  amounts, time windows, or connected recipient accounts to stay below automated monitoring,
+  underwriting, manual-review, or regulatory reporting thresholds. Recurring-schedule
+  manipulation on a single stream without cross-transfer fragmentation is covered
+  under FT043.
+
+
+  Execution: Rather than executing a single high-value transfer that triggers automatic
+  hold rules or enhanced due diligence, actors break one aggregate pool of funds into
+  calibrated tranches priced just beneath known trigger points—distributing them across
+  linked subsidiary merchant or recipient accounts before reconsolidating proceeds
+  off-platform.
+
+
+  Examples:
+
+  - Splitting a single large illicit balance into dozens of coordinated payouts each
+  priced just under an automated manual-review limit.
+
+  - Fragmenting one refund pool across alternating 24-hour rolling windows to evade
+  daily cumulative velocity caps.
+
+  - Distributing proceeds from one merchant account into several linked payout recipients
+  that each withdraw below reporting thresholds.
+
+
+  Goals: Avoid manual compliance review, keep automated fraud and AML rules silent,
+  bypass cumulative reporting triggers, and smoothly extract proceeds across multiple
+  low-profile settlements.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Financial Evasion, Laundering & Cash-Out
+detection: Evaluate rolling cumulative sums (24-hour, 7-day, and 30-day windows) across
+  linked entities, beneficial owners, bank accounts, and recipient wallets rather
+  than inspecting single-transaction amounts in isolation. Alert on amount distributions
+  clustering tightly just beneath review or reporting cutoffs, repeated round-dollar
+  splits, and fan-out/fan-in payout topologies connecting newly added accounts.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

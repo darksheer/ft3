@@ -1,0 +1,56 @@
+id: FT062
+stix_id: attack-pattern--2e80f762-ae15-421c-8237-a3ac881cfebf
+uuid: 2e80f762-ae15-421c-8237-a3ac881cfebf
+name: Authorization-to-Settlement Clearing Window Abuse
+description: 'Adversaries exploit timing, finality, and state-synchronization gaps
+  between payment authorization, capture, clearing, refund, and settlement lifecycles—distinct
+  from altering ordinary payout schedules—to extract funds before reversals, insufficient-funds
+  returns, or fraud checks finalize.
+
+
+  Execution: Actors race concurrent authorizations against available credit or wallet
+  balances, exploit offline or stand-in approvals when issuer hosts are unreachable,
+  manipulate delayed-capture or incremental-auth windows, trigger instant disbursements
+  on unsettled ACH/bank-debit loads, or issue rapid refund/cancel sequences before
+  balance debits reconcile.
+
+
+  Examples:
+
+  - Funding a wallet via bank debit with delayed return finality and immediately withdrawing
+  via instant payout before the ACH return posts.
+
+  - Submitting parallel low-latency purchases across terminals to exceed a card or
+  balance limit before cumulative authorizations sync.
+
+  - Exploiting force-capture or over-capture tolerances to settle amounts exceeding
+  the cardholder''s originally approved authorization.
+
+
+  Goals: Convert uncollected, provisional, or non-final payment states into irreversible
+  cleared funds or negative platform balances before clearing networks or risk engines
+  reconcile.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Manipulation & Fraudulent Transactions
+detection: Track strict per-account exposure combining pending authorizations, unsettled
+  provisional credits, open refunds, and instant-payout liabilities in real time.
+  Alert on abnormal ratios of capture-to-auth amount variance, rapid credit-then-withdraw
+  sequences on delayed-finality rails, concurrent transactions crossing limits within
+  milliseconds, and elevated offline/stand-in approval usage. Gate instant payouts
+  behind settlement-finality buffers or dynamic reserve holds for newly onboarded
+  or high-velocity accounts.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

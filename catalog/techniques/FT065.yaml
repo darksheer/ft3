@@ -1,0 +1,54 @@
+id: FT065
+stix_id: attack-pattern--7d2aae8b-d3c1-45d2-9d35-f7afe21eab4c
+uuid: 7d2aae8b-d3c1-45d2-9d35-f7afe21eab4c
+name: Automated Public Checkout and Payment API Abuse
+description: 'Adversaries run automated scripts or bots directly against public-facing
+  checkout forms, promotion endpoints, cart APIs, and unauthenticated payment-flow
+  hooks to manipulate prices, stack discounts, or trigger unauthorized checkout workflow
+  states—distinct from stolen-card validity testing.
+
+
+  Execution: Attackers reverse-engineer client-side JavaScript or mobile-app API traffic
+  to call backend checkout endpoints out of sequence, replay requests concurrently
+  to exploit race conditions, fuzz coupon or referral codes, inject negative or rounding-edge
+  quantities/amounts, or hammer payment-session creation endpoints to force unintended
+  state transitions.
+
+
+  Examples:
+
+  - Sending concurrent cart-redemption requests to apply a single-use promotional
+  credit or referral bonus multiple times.
+
+  - Calling checkout APIs directly to bypass client-side shipping-fee validation,
+  currency conversion bounds, or minimum-order checks.
+
+  - Replaying payment-session creation requests with altered metadata or currency
+  parameters to induce mismatched order-confirmation states.
+
+
+  Goals: Obtain discounted or free merchandise, exploit business-logic flaws in payment
+  orchestration, or drain promotional budgets without needing stolen cards.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Execution
+detection: Enforce all pricing, discount, currency, quantity, and state-transition
+  checks strictly server-side with idempotency keys and atomic redemption locks. Monitor
+  API telemetry for out-of-sequence checkout calls, high rates of coupon/promo validation
+  failures, concurrent duplicate requests on single-use tokens, unusual ratios of
+  abandoned payment sessions to completed charges, and non-browser TLS/header signatures
+  hitting public payment endpoints.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

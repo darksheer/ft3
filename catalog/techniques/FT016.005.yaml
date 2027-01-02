@@ -1,0 +1,52 @@
+id: FT016.005
+stix_id: attack-pattern--96476939-b86d-461f-a906-ef98a105c92f
+uuid: 96476939-b86d-461f-a906-ef98a105c92f
+name: 'Phishing: QR-Code Phishing (Quishing)'
+description: 'Adversaries embed malicious QR codes inside emails, invoices, shipping
+  notices, PDFs, or digital checkout displays to redirect victims from monitored desktop
+  environments to mobile browsers hosting credential-harvesting or counterfeit payment
+  pages.
+
+
+  Execution: Because QR codes encode URLs as images rather than clickable text, they
+  bypass many text-based email and web URL inspection controls. Victims scan the code
+  with a personal mobile device that lacks corporate endpoint protection and submit
+  credentials, MFA codes, or card data on a lookalike site.
+
+
+  Examples:
+
+  - Sending a counterfeit invoice or KYB-reverification notice PDF containing only
+  a QR code to re-authenticate.
+
+  - Replacing merchant-hosted QR payment links with attacker-controlled checkout URLs
+  on digital receipts.
+
+  - Delivering QR codes prompting buyers to claim a fake redelivery fee with card
+  credentials.
+
+
+  Goals: Evade link-scanning and secure-email controls, shift victims onto unmanaged
+  mobile browsers, and harvest account logins, payment instruments, or MFA approvals.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Initial Access
+detection: Inspect inbound image attachments and PDFs for embedded QR payloads where
+  feasible, and monitor for account logins originating from mobile browsers immediately
+  after email-attachment views or invoice downloads. Flag newly registered lookalike
+  domains receiving mobile-only traffic, and require phishing-resistant authentication
+  tied to the legitimate origin domain.
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT016
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

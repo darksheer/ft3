@@ -1,0 +1,54 @@
+id: FT059
+stix_id: attack-pattern--4e4eeb79-5825-4084-a350-9f1563d42c6f
+uuid: 4e4eeb79-5825-4084-a350-9f1563d42c6f
+name: Biometric and Liveness Verification Spoofing
+description: 'Adversaries defeat selfie, video, and biometric liveness checks during
+  KYC/KYB onboarding or step-up account recovery using physical presentation artifacts,
+  synthetic or deepfake media, or virtual-camera stream injection—distinct from altering
+  static identity documents.
+
+
+  Execution: Attackers feed pre-recorded videos, AI-generated talking-head avatars,
+  face-swapped live streams, or printed/screen-replayed portraits into mobile SDKs
+  or browser WebRTC cameras by hooking device media APIs, running emulators, or replaying
+  captured verification payloads.
+
+
+  Examples:
+
+  - Injecting a real-time face-swapped video stream through a virtual camera driver
+  during browser-based onboarding.
+
+  - Holding a high-resolution tablet replay of a victim''s video selfie in front of
+  a phone camera to mimic head-turn prompts.
+
+  - Using automated emulators with tampered WebRTC/camera APIs to bypass live-capture
+  integrity checks.
+
+
+  Goals: Pass biometric identity verification and account-recovery gates without physical
+  presence of the claimed person, enabling fraudulent merchant onboarding or high-risk
+  account takeover.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Defense Evasion & Obfuscation
+detection: Collect device and camera-pipeline integrity telemetry (virtual-camera
+  device names, emulator markers, unsigned SDK attestation, suspicious frame-rate
+  uniformity, and WebRTC injection indicators). Apply passive and active liveness
+  models sensitive to compression artifacts, moire/screen glare, micro-expression
+  anomalies, and replay timing. Enforce server-side signed session nonces and velocity
+  checks across visually similar faces submitted under distinct account identities.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''
