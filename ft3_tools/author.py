@@ -560,14 +560,145 @@ def build_diff_payload(
     }
 
 
+def _escape_md(text: str) -> str:
+    """Collapse whitespace/newlines and escape Markdown, HTML, @mentions, and #refs."""
+    collapsed = re.sub(r"\s+", " ", text).strip()
+    out: list[str] = []
+    for ch in collapsed:
+        if ch in "\\`|<>[]*_@#":
+            out.append("\\" + ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _code_span(value: str) -> str:
+    """Render an identifier safely as an inline code span."""
+    cleaned = re.sub(r"\s+", " ", value).strip()
+    ticks = 1
+    while "`" * ticks in cleaned:
+        ticks += 1
+    fence = "`" * ticks
+    pad = " " if cleaned.startswith("`") or cleaned.endswith("`") else ""
+    return f"{fence}{pad}{cleaned}{pad}{fence}"
+
+
+def render_diff_markdown(payload: dict[str, Any]) -> str:
+    """Render a schema_version=1 technique diff payload as deterministic UTF-8 LF Markdown."""
+    lines: list[str] = ["## Catalog Changes", ""]
+    if payload.get("initial_release"):
+        lines.append("**Baseline:** Initial release")
+    else:
+        base_ref = str(payload.get("base_ref") or "")
+        base_commit = str(payload.get("base_commit") or "")
+        lines.append(f"**Baseline:** {_code_span(base_ref)} ({_code_span(base_commit)})")
+    lines.append("")
+
+    added = payload.get("added", [])
+    renamed = payload.get("renamed", [])
+    renumbered = payload.get("renumbered", [])
+    modified = payload.get("modified", [])
+    retired = payload.get("retired", [])
+    retired_entries_added = payload.get("retired_entries_added", [])
+    renumbered_id_entries_added = payload.get("renumbered_id_entries_added", [])
+
+    if not any((added, renamed, renumbered, modified, retired, retired_entries_added, renumbered_id_entries_added)):
+        lines.append("No technique or registry changes.")
+        return "\n".join(lines) + "\n"
+
+    if added:
+        lines.append(f"### Added ({len(added)})")
+        lines.append("")
+        for entry in added:
+            lines.append(
+                f"- {_code_span(entry['id'])} — {_escape_md(entry['name'])} ({_code_span(entry['uuid'])})"
+            )
+        lines.append("")
+
+    if renamed:
+        lines.append(f"### Renamed ({len(renamed)})")
+        lines.append("")
+        for entry in renamed:
+            lines.append(
+                f"- {_code_span(entry['id'])} ({_code_span(entry['uuid'])}): "
+                f"{_escape_md(entry['from_name'])} -> {_escape_md(entry['to_name'])}"
+            )
+        lines.append("")
+
+    if renumbered:
+        lines.append(f"### Renumbered ({len(renumbered)})")
+        lines.append("")
+        for entry in renumbered:
+            lines.append(
+                f"- {_code_span(entry['from_id'])} -> {_code_span(entry['to_id'])} "
+                f"({_code_span(entry['uuid'])})"
+            )
+        lines.append("")
+
+    if modified:
+        lines.append(f"### Modified ({len(modified)})")
+        lines.append("")
+        for entry in modified:
+            fields = ", ".join(_code_span(f) for f in entry["changed_fields"])
+            lines.append(f"- {_code_span(entry['id'])} ({_code_span(entry['uuid'])}): {fields}")
+        lines.append("")
+
+    if retired:
+        lines.append(f"### Retired / Revoked ({len(retired)})")
+        lines.append("")
+        for entry in retired:
+            status = _escape_md(str(entry["status"]))
+            ret_id = entry.get("retired_id")
+            ret_label = f", registry id {_code_span(ret_id)}" if ret_id is not None else ""
+            repl = entry.get("replaced_by") or []
+            repl_label = (
+                f", replaced by {', '.join(_code_span(r) for r in repl)}" if repl else ""
+            )
+            lines.append(
+                f"- {_code_span(entry['id'])} ({_code_span(entry['uuid'])}): "
+                f"{status}{ret_label}{repl_label}"
+            )
+        lines.append("")
+
+    if retired_entries_added:
+        lines.append(f"### Registry: Retired Entries Added ({len(retired_entries_added)})")
+        lines.append("")
+        for entry in retired_entries_added:
+            repl = entry.get("replaced_by") or []
+            repl_label = (
+                f", replaced by {', '.join(_code_span(r) for r in repl)}" if repl else ""
+            )
+            lines.append(
+                f"- {_code_span(entry['id'])} ({_code_span(entry['uuid'])}): "
+                f"{_escape_md(entry['status'])} on {_code_span(entry['date'])}{repl_label} — "
+                f"{_escape_md(entry['reason'])}"
+            )
+        lines.append("")
+
+    if renumbered_id_entries_added:
+        lines.append(f"### Registry: Renumbered ID Entries Added ({len(renumbered_id_entries_added)})")
+        lines.append("")
+        for entry in renumbered_id_entries_added:
+            lines.append(
+                f"- {_code_span(entry['old_id'])} ({_code_span(entry['uuid'])}) "
+                f"on {_code_span(entry['date'])} — {_escape_md(entry['reason'])}"
+            )
+        lines.append("")
+
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
 def diff_catalog(
     root: Path,
     base_ref: str,
     *,
     as_json: bool = False,
+    as_markdown: bool = False,
     allow_missing_registry: bool = False,
 ) -> int:
     """Compare current techniques and registry against a Git baseline ref."""
+    if as_json and as_markdown:
+        raise CatalogError("--json and --markdown are mutually exclusive")
     base = load_base_snapshot(root, base_ref, allow_missing_registry=allow_missing_registry)
     current = load_catalog(root)
     payload = build_diff_payload(
@@ -588,6 +719,8 @@ def diff_catalog(
             _safe_stderr_write(f"FT3 diff output error: {out_err}\n")
             return 1
         return 0
+    if as_markdown:
+        return 0 if write_stdout_text(render_diff_markdown(payload)) else 1
     lines = [
         f"base: {base_ref} ({base.commit})",
         f"added: {len(payload['added'])}",

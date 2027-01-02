@@ -1,0 +1,78 @@
+name: "New Technique Proposal"
+description: "Propose a new FT3 1.0 technique or sub-technique for digital commerce and payments fraud."
+title: "[New Technique]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for proposing a new FT3 technique. Review the inclusion criteria in [docs/methodology.md](https://github.com/stripe/ft3/blob/master/docs/methodology.md) before submitting.
+        Please submit original, vendor-neutral text grounded in observable digital-commerce or payments behavior.
+  - type: input
+    id: technique_name
+    attributes:
+      label: "Technique name"
+      description: "Concise, descriptive name (for sub-techniques, follow 'Parent Name: Variant Name')."
+      placeholder: "e.g., Synthetic Identity Fabrication and Seasoning"
+    validations:
+      required: true
+  - type: dropdown
+    id: tactic
+    attributes:
+      label: "Primary tactic"
+      description: "Select the single active FT3 1.0 tactic that best matches the primary adversary goal."
+      multiple: false
+      options:
+        - "Reconnaissance"
+        - "Resource Development"
+        - "Initial Access"
+        - "Execution"
+        - "Defense Evasion & Obfuscation"
+        - "Lateral Movement & Internal Proliferation"
+        - "Manipulation & Fraudulent Transactions"
+        - "Command and Control"
+        - "Collection & Exfiltration"
+        - "Financial Evasion, Laundering & Cash-Out"
+        - "Impact & Disruption"
+        - "Obfuscation and Destruction of Evidence"
+    validations:
+      required: true
+  - type: input
+    id: parent_id
+    attributes:
+      label: "Parent technique ID (sub-techniques only)"
+      description: "Leave blank for a top-level technique, or enter an active parent ID such as FT016."
+      placeholder: "e.g., FT016"
+    validations:
+      required: false
+  - type: textarea
+    id: description
+    attributes:
+      label: "Description"
+      description: "Explain the behavior, how it is executed in online commerce or payment flows, concise examples, and adversary goals."
+      placeholder: "Include overview, Execution, Examples, and Goals..."
+    validations:
+      required: true
+  - type: textarea
+    id: detection
+    attributes:
+      label: "Detection guidance"
+      description: "Actionable signals, telemetry, velocity checks, or investigation workflows defenders can use to spot this behavior."
+      placeholder: "Describe observable logs, behavioral indicators, and response steps..."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Rationale and evidence"
+      description: "Explain why existing FT3 techniques do not already cover this behavior and cite public reporting or practitioner experience (no proprietary data)."
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: "Contribution checks"
+      options:
+        - label: "This submission is original text and does not copy or closely paraphrase third-party frameworks."
+          required: true
+        - label: "I agree to contribute this content under the repository MIT License and Stripe CLA."
+          required: true
