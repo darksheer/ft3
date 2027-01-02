@@ -43,8 +43,9 @@ ASSET_MAP: tuple[tuple[str, str], ...] = (
     ("FT3_Techniques.json", "FT3_Techniques.json"),
     ("retired-uuids.json", "catalog/retired-uuids.json"),
 )
+INTEROP_FILES: tuple[str, ...] = ("FT3_STIX.json",)
 EXPECTED_RELEASE_FILES: frozenset[str] = frozenset(
-    {*(name for name, _ in ASSET_MAP), "diff.json", "manifest.json", "SHA256SUMS"}
+    {*(name for name, _ in ASSET_MAP), *INTEROP_FILES, "diff.json", "manifest.json", "SHA256SUMS"}
 )
 
 SemVerKey = tuple[tuple[int, str], tuple[int, str], tuple[int, str]]
@@ -649,7 +650,7 @@ def build_release_assets(
     out_dir: str | Path,
     published_tags_path: Path,
 ) -> int:
-    """Validate everything in memory, then write the 8 deterministic release files outside root."""
+    """Validate everything in memory, then write the 9 deterministic release files outside root."""
     parse_semver(tag)
     candidate = _resolve_safe_out_dir(root, out_dir)
     published_tags = _load_published_tags(published_tags_path)
@@ -686,6 +687,11 @@ def build_release_assets(
 
     _validate_citation(citation_bytes, tag, prev_commit_date_utc)
 
+    from .interop import STIX_FILENAME, render_stix_bundle
+
+    stix_bytes = render_stix_bundle(catalog, tag=tag)
+    interop_outputs: dict[str, bytes] = {STIX_FILENAME: stix_bytes}
+
     diff_bytes = canonical_json_bytes(diff_payload)
     manifest: dict[str, Any] = {
         "schema_version": 1,
@@ -709,6 +715,14 @@ def build_release_assets(
             }
             for asset_name, repo_rel in ASSET_MAP
         ],
+        "interop_files": [
+            {
+                "name": interop_name,
+                "sha256": _sha256_hex(interop_outputs[interop_name]),
+                "bytes": len(interop_outputs[interop_name]),
+            }
+            for interop_name in INTEROP_FILES
+        ],
         "diff_file": {
             "name": "diff.json",
             "sha256": _sha256_hex(diff_bytes),
@@ -719,6 +733,7 @@ def build_release_assets(
 
     all_hashed: dict[str, bytes] = {
         **asset_bytes,
+        **interop_outputs,
         "diff.json": diff_bytes,
         "manifest.json": manifest_bytes,
     }
@@ -744,6 +759,7 @@ def build_release_assets(
 __all__ = [
     "ASSET_MAP",
     "EXPECTED_RELEASE_FILES",
+    "INTEROP_FILES",
     "ISO_DATE_RE",
     "SEMVER_RE",
     "build_release_assets",

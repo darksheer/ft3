@@ -218,6 +218,7 @@ jobs:
           EXPECTED_SHA256SUMS: ${{ needs.build.outputs.sha256sums_sha256 }}
         run: |
           expected_all=$(printf '%s\n' \
+            FT3_STIX.json \
             FT3_Tactics.csv \
             FT3_Tactics.json \
             FT3_Techniques.csv \
@@ -257,6 +258,7 @@ jobs:
           fi
 
           expected_hashed=$(printf '%s\n' \
+            FT3_STIX.json \
             FT3_Tactics.csv \
             FT3_Tactics.json \
             FT3_Techniques.csv \
@@ -291,9 +293,22 @@ jobs:
                 .tag == $tag and
                 .commit == $commit and
                 has("previous_tag") and
-                (if $prev_tag == "" then .previous_tag == null else .previous_tag == $prev_tag end)
+                (if $prev_tag == "" then .previous_tag == null else .previous_tag == $prev_tag end) and
+                (.interop_files | type == "array" and map(.name) == ["FT3_STIX.json"])
               )
             ' "$RELEASE_DIR/manifest.json" >/dev/null
+
+          jq -se \
+            '
+              length == 1 and
+              (.[0] |
+                type == "object" and
+                .type == "bundle" and
+                (.id | type == "string" and startswith("bundle--")) and
+                (has("spec_version") | not) and
+                (.objects | type == "array" and length > 0)
+              )
+            ' "$RELEASE_DIR/FT3_STIX.json" >/dev/null
 
           jq -se \
             --arg prev_tag "$EXPECTED_PREV_TAG" \
@@ -424,6 +439,7 @@ jobs:
             create_args+=(--notes-start-tag "$EXPECTED_PREV_TAG")
           fi
           gh release create "${create_args[@]}" \
+            "$RELEASE_DIR/FT3_STIX.json" \
             "$RELEASE_DIR/FT3_Tactics.csv" \
             "$RELEASE_DIR/FT3_Tactics.json" \
             "$RELEASE_DIR/FT3_Techniques.csv" \
