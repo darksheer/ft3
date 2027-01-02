@@ -291,6 +291,11 @@ class ReleaseUnitTests(unittest.TestCase):
                 blob = (out1 / asset["name"]).read_bytes()
                 self.assertEqual(asset["bytes"], len(blob))
                 self.assertEqual(asset["sha256"], hashlib.sha256(blob).hexdigest())
+            self.assertEqual([a["name"] for a in manifest["interop_files"]], ["FT3_STIX.json"])
+            for interop_asset in manifest["interop_files"]:
+                blob = (out1 / interop_asset["name"]).read_bytes()
+                self.assertEqual(interop_asset["bytes"], len(blob))
+                self.assertEqual(interop_asset["sha256"], hashlib.sha256(blob).hexdigest())
 
             diff = json.loads((out1 / "diff.json").read_text(encoding="utf-8"))
             self.assertTrue(diff["initial_release"])
@@ -710,7 +715,7 @@ class ReleaseUnitTests(unittest.TestCase):
                     _resolve_safe_out_dir(repo, valid_dir / "release")
             self.assertTrue(raced)
 
-            # Multi-level missing output directory creates all intermediate dirs and writes 8 assets.
+            # Multi-level missing output directory creates all intermediate dirs and writes 9 assets.
             tags_file = _write_tags_file(base_dir / "tags.json", [])
             nested_out = external / "a" / "b" / "c"
             with patch("sys.stdout", io.StringIO()):
@@ -1214,7 +1219,7 @@ class ReleaseWorkflowShellTests(unittest.TestCase):
                     )
                     self.assertNotEqual(res_cat.returncode, 0)
 
-            # Unterminated final 8th line in SHA256SUMS rejected.
+            # Unterminated final 9th line in SHA256SUMS rejected.
             unterm_dir = base / "unterm-rel"
             shutil.copytree(rel_dir, unterm_dir)
             orig_sums = (unterm_dir / "SHA256SUMS").read_text(encoding="utf-8")

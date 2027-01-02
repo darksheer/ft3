@@ -10,6 +10,7 @@ from pathlib import Path
 from .author import diff_catalog, fmt_catalog, new_technique, redirect_stream_to_devnull, write_stdout_text
 from .catalog import load_catalog
 from .export import OUTPUTS, render_catalog, stale_outputs, write_outputs
+from .interop import export_stix_bundle
 from .release import build_release_assets, run_release_filter
 
 
@@ -94,6 +95,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_rel_filter.add_argument("--output", required=True, type=Path, help="output JSON array path")
     _add_root_arg(p_rel_filter, is_subparser=True)
 
+    p_stix = subparsers.add_parser("export-stix", help="export deterministic STIX 2.1 bundle (FT3_STIX.json)")
+    p_stix.add_argument("--tag", required=True, help="canonical vMAJOR.MINOR.PATCH release tag")
+    p_stix.add_argument("--out-dir", required=True, type=str, help="empty or new output directory outside root")
+    _add_root_arg(p_stix, is_subparser=True)
+
     try:
         args = parser.parse_args(argv)
         if args.command == "check":
@@ -138,6 +144,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if args.command == "release-filter":
             return run_release_filter(args.input, args.output)
+        if args.command == "export-stix":
+            return export_stix_bundle(args.root, tag=args.tag, out_dir=args.out_dir)
     except KeyboardInterrupt as exc:
         _print_error_chain(exc)
         return 130
