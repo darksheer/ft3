@@ -1,0 +1,53 @@
+id: FT063
+stix_id: attack-pattern--7031fab8-4fba-41f0-97f9-a5268ad0ccba
+uuid: 7031fab8-4fba-41f0-97f9-a5268ad0ccba
+name: Digital Wallet and Network Token Provisioning Abuse
+description: 'Adversaries provision stolen payment cards into mobile wallets or merchant/network-token
+  vaults to obtain durable, trusted tokens that survive certain card-velocity rules,
+  carry lower perceived fraud risk, or persist across physical card reissuance.
+
+
+  Execution: Using stolen PANs combined with intercepted OTPs, social-engineered call-center
+  verification, or compromised merchant accounts, attackers enroll cards into digital
+  wallets or trigger recurring/card-on-file network-token provisioning—distinct from
+  high-volume BIN validation tests.
+
+
+  Examples:
+
+  - Enrolling stolen card data into attacker-controlled mobile wallets after intercepting
+  a single SMS provisioning code.
+
+  - Converting breached PAN lists into stored network tokens that automatically receive
+  updated credentials when issuers reissue cards.
+
+  - Provisioning a single stolen card across multiple distinct digital-wallet device
+  IDs to bypass single-device transaction caps.
+
+
+  Goals: Bypass static PAN velocity controls, leverage wallet/token trust uplifts
+  to increase approval rates, and maintain persistent spending access even after cardholders
+  replace a compromised physical card.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Manipulation & Fraudulent Transactions
+detection: Monitor anomalous wallet-provisioning velocity (many cards provisioned
+  onto one device or one card provisioned across multiple devices within short intervals),
+  yellow-path step-up bypasses, and provisioning attempts from IP/device regions mismatched
+  with the cardholder's established profile. Correlate token lifecycle events with
+  subsequent high-value online wallet or card-present purchases, and revoke linked
+  tokens promptly upon confirmed compromise rather than blocking only the raw PAN.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

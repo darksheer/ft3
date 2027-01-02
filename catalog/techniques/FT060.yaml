@@ -1,0 +1,54 @@
+id: FT060
+stix_id: attack-pattern--90acd978-4ce0-4829-b143-e1d20560dc91
+uuid: 90acd978-4ce0-4829-b143-e1d20560dc91
+name: Device Fingerprint and Geolocation Spoofing
+description: 'Adversaries manipulate browser, mobile-device, network, and geolocation
+  telemetry to conceal repeat fraud infrastructure, bypass device-based bans, and
+  appear geographically consistent with a victim''s billing address or expected merchant
+  location.
+
+
+  Execution: Operators use anti-detect browsers, spoofed canvas/WebGL/font APIs, randomized
+  mobile device identifiers, GPS-mocking utilities, and residential or mobile proxy
+  networks pinned near the cardholder''s ZIP code or city so session telemetry mimics
+  a trusted local customer.
+
+
+  Examples:
+
+  - Running dozens of distinct anti-detect browser profiles paired with residential
+  proxies matching each stolen card''s billing city.
+
+  - Patching JavaScript navigator, timezone, and WebGL APIs to eliminate hardware
+  anomalies across linked checkout sessions.
+
+  - Spoofing mobile GPS coordinates during account sign-up to evade regional onboarding
+  restrictions or velocity limits.
+
+
+  Goals: Evade device blacklists and cross-account velocity rules, blend into legitimate
+  regional traffic patterns, and reduce friction scores applied by checkout and login
+  risk engines.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Defense Evasion & Obfuscation
+detection: Cross-check consistency across telemetry layers—comparing IP geolocation
+  against TCP/TLS round-trip latency, OS/browser header ordering, TLS JA3/JA4 fingerprints,
+  timezone offsets, keyboard layouts, and screen geometry. Detect known residential-proxy
+  exit pools, headless or instrumentation hooks, impossible canvas/WebGL combinations,
+  and entropy anomalies where supposedly unique devices share identical lower-layer
+  network signatures.
+data sources: ''
+is_sub-technique: 'FALSE'
+sub-technique of: ''
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''

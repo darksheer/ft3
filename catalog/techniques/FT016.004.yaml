@@ -1,0 +1,56 @@
+id: FT016.004
+stix_id: attack-pattern--d03823be-d4a6-4fe1-bf4f-d490585ec098
+uuid: d03823be-d4a6-4fe1-bf4f-d490585ec098
+name: 'Phishing: Voice Phishing (Vishing)'
+description: 'Adversaries place live or automated voice calls impersonating payment
+  processors, financial institutions, IT help desks, or trusted vendors to coax merchants
+  or buyers into revealing login credentials, reading back one-time authentication
+  codes, or approving fraudulent account actions and payout changes. Direct elicitation
+  of raw payment-card details by phone is covered separately under FT053.
+
+
+  Execution: Attackers spoof caller ID information, cite publicly available business
+  details or leaked personal records to establish credibility, manufacture urgency
+  around an alleged account freeze or dispute, and walk victims through entering credentials
+  on a fake portal, reading back verification codes, or approving an authentication
+  prompt.
+
+
+  Examples:
+
+  - Calling store staff impersonating payment-platform support and requesting an OTP
+  to reverse a bogus charge.
+
+  - Using scripted or cloned-voice calls to persuade finance employees to confirm
+  a fraudulent vendor payout change.
+
+  - Guiding an account holder through an MFA push approval or password-reset link
+  during a fabricated security check.
+
+
+  Goals: Obtain account credentials, session tokens, MFA approvals, or authorization
+  for fraudulent account actions through live voice interaction where email filters
+  and link scanners do not apply.'
+url: ''
+created: 01/02/2027
+last_modified: 01/02/2027
+domain: ft3
+version: V.1
+tactics: Initial Access
+detection: Correlate victim-reported impersonation calls and unexpected password-reset
+  or OTP requests with concurrent login, MFA-enrollment, or payout-change events from
+  unfamiliar IP addresses, devices, or geolocations. Track OTP prompts issued outside
+  an authenticated support session, educate merchant staff that legitimate teams never
+  ask for one-time codes by phone, and require independent out-of-band confirmation
+  before high-value account changes.
+data sources: ''
+is_sub-technique: 'TRUE'
+sub-technique of: FT016
+defenses_bypassed: ''
+contributors: ''
+permissions_required: ''
+supports_remote: ''
+system_requirements: ''
+impact_type: ''
+effective_permissions: ''
+relationship_citations: ''
