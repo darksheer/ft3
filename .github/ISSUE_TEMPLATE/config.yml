@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "FT3 Methodology & Inclusion Guide"
+    url: "https://github.com/stripe/ft3/blob/master/docs/methodology.md"
+    about: "Read scope, inclusion criteria, abstraction rules, and tactic definitions before proposing changes."
+  - name: "Contributing Guide"
+    url: "https://github.com/stripe/ft3/blob/master/CONTRIBUTING.md"
+    about: "Setup, CLI tooling, verification commands, and CLA steps for pull requests."

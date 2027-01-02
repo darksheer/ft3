@@ -1,0 +1,53 @@
+name: "Update Technique Proposal"
+description: "Propose an edit, rename, tactic change, renumber, or retirement for an existing FT3 1.0 technique."
+title: "[Update Technique]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to propose changes to an existing FT3 1.0 technique or sub-technique.
+        Consult [docs/development/maintaining.md](https://github.com/stripe/ft3/blob/master/docs/development/maintaining.md) for lifecycle and identifier permanence rules.
+  - type: input
+    id: technique_id
+    attributes:
+      label: "Existing technique ID"
+      description: "Enter the exact active ID (e.g., FT036 or FT011.003)."
+      placeholder: "FT###"
+    validations:
+      required: true
+  - type: dropdown
+    id: change_type
+    attributes:
+      label: "Type of change"
+      multiple: false
+      options:
+        - "Content edit"
+        - "Rename"
+        - "Tactic change"
+        - "Renumber"
+        - "Deprecate or Revoke"
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_changes
+    attributes:
+      label: "Proposed changes"
+      description: "Summarize the exact field updates, new wording, replacement ID(s)/UUID(s), or detection improvements."
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: "Rationale"
+      description: "Explain why this change improves accuracy, clarity, or defensive value. Note any impact on downstream consumers."
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: "Contribution checks"
+      options:
+        - label: "I understand existing technique UUIDs remain permanent across content edits, renames, tactics, and renumbering."
+          required: true
+        - label: "This proposal is original text compatible with the MIT License and Stripe CLA."
+          required: true

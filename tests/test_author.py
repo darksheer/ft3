@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -1236,3 +1237,191 @@ class AuthorTests(unittest.TestCase):
                 self.assertEqual(cli_main(["diff", "--base", c_old, "--root", str(r_old)]), 1)
             with patch("sys.stdout", io.StringIO()):
                 self.assertEqual(cli_main(["diff", "--base", c_old, "--allow-missing-registry", "--root", str(r_old)]), 0)
+
+    def test_diff_markdown_formatting_escaping_and_mutual_exclusion(self):
+        # Initial release and empty diff.
+        init_md = author.render_diff_markdown(
+            {
+                "schema_version": 1,
+                "initial_release": True,
+                "base_ref": None,
+                "base_commit": None,
+                "added": [{"id": "FT001", "uuid": SAMPLE_UUID_1, "name": "Alpha"}],
+                "renamed": [],
+                "renumbered": [],
+                "modified": [],
+                "retired": [],
+                "retired_entries_added": [],
+                "renumbered_id_entries_added": [],
+            }
+        )
+        self.assertIn("**Baseline:** Initial release", init_md)
+        self.assertIn("### Added (1)", init_md)
+        self.assertTrue(init_md.endswith("\n") and not init_md.endswith("\n\n"))
+
+        empty_md = author.render_diff_markdown(
+            {
+                "schema_version": 1,
+                "initial_release": False,
+                "base_ref": "v1.0.0",
+                "base_commit": "a" * 40,
+                "added": [],
+                "renamed": [],
+                "renumbered": [],
+                "modified": [],
+                "retired": [],
+                "retired_entries_added": [],
+                "renumbered_id_entries_added": [],
+            }
+        )
+        self.assertIn("No technique or registry changes.", empty_md)
+
+        # All 7 categories + unrecorded retired + escaping + non-ASCII em-dash.
+        tricky = "Foo|Bar `baz`\n<script> @user #123 — test"
+        full_md = author.render_diff_markdown(
+            {
+                "schema_version": 1,
+                "initial_release": False,
+                "base_ref": "ref`tick",
+                "base_commit": "b" * 40,
+                "added": [{"id": "FT010", "uuid": SAMPLE_UUID_1, "name": tricky}],
+                "renamed": [
+                    {
+                        "id": "FT011",
+                        "uuid": SAMPLE_UUID_2,
+                        "from_name": "Old|Name",
+                        "to_name": "New<Name>",
+                    }
+                ],
+                "renumbered": [{"uuid": SAMPLE_UUID_1, "from_id": "FT002", "to_id": "FT012"}],
+                "modified": [{"uuid": SAMPLE_UUID_2, "id": "FT011", "changed_fields": ["description", "detection"]}],
+                "retired": [
+                    {
+                        "id": "FT003",
+                        "uuid": SAMPLE_UUID_1,
+                        "retired_id": None,
+                        "status": "unrecorded",
+                        "replaced_by": [],
+                    },
+                    {
+                        "id": "FT004",
+                        "uuid": SAMPLE_UUID_2,
+                        "retired_id": "FT004",
+                        "status": "revoked",
+                        "replaced_by": [SAMPLE_UUID_1],
+                    },
+                ],
+                "retired_entries_added": [
+                    {
+                        "id": "FT004",
+                        "uuid": SAMPLE_UUID_2,
+                        "status": "revoked",
+                        "date": "01/02/2027",
+                        "reason": "Superseded @team #99",
+                        "replaced_by": [SAMPLE_UUID_1],
+                    }
+                ],
+                "renumbered_id_entries_added": [
+                    {
+                        "old_id": "FT002",
+                        "uuid": SAMPLE_UUID_1,
+                        "date": "01/02/2027",
+                        "reason": "Moved | aligned",
+                    }
+                ],
+            }
+        )
+        for heading in (
+            "### Added (1)",
+            "### Renamed (1)",
+            "### Renumbered (1)",
+            "### Modified (1)",
+            "### Retired / Revoked (2)",
+            "### Registry: Retired Entries Added (1)",
+            "### Registry: Renumbered ID Entries Added (1)",
+        ):
+            self.assertIn(heading, full_md)
+        self.assertIn(r"Foo\|Bar \`baz\` \<script\> \@user \#123 — test", full_md)
+        self.assertIn("``ref`tick``", full_md)
+        self.assertIn("unrecorded", full_md)
+        self.assertNotIn("<script>", full_md)
+        self.assertTrue(full_md.endswith("\n") and not full_md.endswith("\n\n"))
+
+        # CLI mutual exclusion exits 2; non-ASCII --markdown & broken-pipe work cleanly.
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp) / "repo"
+            _init_git_repo(repo)
+            t1 = make_technique(id="FT001", uuid=SAMPLE_UUID_1, name="Alpha — Test")
+            write_fixture(repo, techniques=[t1])
+            rendered = render_catalog(load_catalog(repo))
+            for name in OUTPUTS:
+                (repo / name).write_bytes(rendered[name])
+            base = _commit_all(repo, "base")
+
+            with patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as cm:
+                cli_main(["diff", "--base", base, "--json", "--markdown", "--root", str(repo)])
+            self.assertEqual(cm.exception.code, 2)
+
+            out = io.StringIO()
+            with patch("sys.stdout", out):
+                self.assertEqual(cli_main(["diff", "--base", base, "--markdown", "--root", str(repo)]), 0)
+            self.assertIn("No technique or registry changes.", out.getvalue())
+
+            with self.assertRaises(CatalogError):
+                author.diff_catalog(repo, base, as_json=True, as_markdown=True)
+
+            class _BrokenStdout:
+                def write(self, _data):
+                    raise BrokenPipeError(32, "Broken pipe")
+
+                def flush(self):
+                    pass
+
+            with patch("sys.stdout", _BrokenStdout()), patch("sys.stderr", io.StringIO()), patch("ft3_tools.author.redirect_stream_to_devnull"):
+                self.assertEqual(cli_main(["diff", "--base", base, "--markdown", "--root", str(repo)]), 1)
+
+    def test_github_issue_templates_valid_and_synced(self):
+        from ft3_tools.catalog import StrictLoader
+
+        tmpl_dir = ROOT / ".github/ISSUE_TEMPLATE"
+        expected_tactics = [t["name"] for t in load_catalog(ROOT).tactics]
+        self.assertEqual(len(expected_tactics), 12)
+
+        for fname in ("new-technique.yml", "update-technique.yml", "config.yml"):
+            raw = (tmpl_dir / fname).read_text(encoding="utf-8")
+            self.assertNotIn("\r", raw, fname)
+            self.assertNotIn("darksheer/ft3", raw, fname)
+
+        cfg = yaml.load((tmpl_dir / "config.yml").read_text(encoding="utf-8"), Loader=StrictLoader)
+        self.assertIs(type(cfg["blank_issues_enabled"]), bool)
+        self.assertIsInstance(cfg.get("contact_links"), list)
+        for link in cfg["contact_links"]:
+            self.assertIsInstance(link["name"], str)
+            self.assertTrue(link["url"].startswith("https://"))
+            self.assertIsInstance(link["about"], str)
+
+        id_re = re.compile(r"^[A-Za-z0-9_-]+\Z")
+        for fname in ("new-technique.yml", "update-technique.yml"):
+            form = yaml.load((tmpl_dir / fname).read_text(encoding="utf-8"), Loader=StrictLoader)
+            self.assertIsInstance(form["name"], str)
+            self.assertIsInstance(form["description"], str)
+            self.assertIsInstance(form["body"], list)
+            seen_ids: set[str] = set()
+            for item in form["body"]:
+                self.assertIn(item["type"], {"markdown", "input", "textarea", "dropdown", "checkboxes"})
+                if item["type"] == "markdown":
+                    self.assertIsInstance(item["attributes"]["value"], str)
+                    continue
+                item_id = item["id"]
+                self.assertIsInstance(item_id, str)
+                self.assertRegex(item_id, id_re)
+                self.assertNotIn(item_id, seen_ids, f"duplicate id {item_id} in {fname}")
+                seen_ids.add(item_id)
+                self.assertIsInstance(item["attributes"]["label"], str)
+                if item["type"] == "dropdown":
+                    opts = item["attributes"]["options"]
+                    self.assertIsInstance(opts, list)
+                    self.assertTrue(all(type(o) is str for o in opts), f"non-string option in {fname}")
+                    if fname == "new-technique.yml" and item_id == "tactic":
+                        self.assertIs(item["attributes"].get("multiple"), False)
+                        self.assertEqual(opts, expected_tactics)

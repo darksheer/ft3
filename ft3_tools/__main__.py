@@ -73,7 +73,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p_diff = subparsers.add_parser("diff", help="diff techniques and registry against a Git ref")
     p_diff.add_argument("--base", required=True, help="baseline Git ref")
-    p_diff.add_argument("--json", action="store_true", help="emit canonical schema_version=1 JSON")
+    diff_fmt = p_diff.add_mutually_exclusive_group()
+    diff_fmt.add_argument("--json", action="store_true", help="emit canonical schema_version=1 JSON")
+    diff_fmt.add_argument("--markdown", action="store_true", help="emit readable Markdown release-notes summary")
     p_diff.add_argument(
         "--allow-missing-registry",
         action="store_true",
@@ -124,6 +126,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.root,
                 args.base,
                 as_json=args.json,
+                as_markdown=args.markdown,
                 allow_missing_registry=args.allow_missing_registry,
             )
         if args.command == "release-assets":

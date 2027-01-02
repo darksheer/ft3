@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions of any kind are welcome! If you've found a bug or have a feature request, please feel free to [open an issue](https://github.com/stripe/ft3/issues/new).
+Contributions of any kind are welcome! If you've found a bug, want to propose a new technique, or want to update an existing record, please [open an issue](https://github.com/stripe/ft3/issues/new/choose) (review the [methodology guide](docs/methodology.md) for scope and inclusion criteria).
 
 <!-- We will try and respond to your issue or pull request within a week. -->
 
@@ -30,7 +30,7 @@ To make changes yourself, follow these steps:
 3. Edit the appropriate record under `catalog/tactics/` or `catalog/techniques/`. Add or remove an ID in `catalog/order.yaml` only when the reviewed catalog change requires it. The four root JSON/CSV catalogs are generated files—never hand-edit them.
    - Dates (`created`, `last_modified`) must use strict zero-padded `MM/DD/YYYY` format with `created <= last_modified`.
    - When proposing a new technique, you can use `.venv/bin/python -m ft3_tools new --name ... --tactic ... --description ...` (or `.venv\Scripts\python.exe` on Windows), or generate a fresh lowercase RFC 4122 version 4 UUID (`python3 -c "import uuid; print(uuid.uuid4())"` on macOS/Linux or `python -c "import uuid; print(uuid.uuid4())"` on Windows) and set both `uuid` and `stix_id: attack-pattern--<uuid>`. Tactic `stix_id` stays empty.
-   - Use `.venv/bin/python -m ft3_tools fmt --check` (or `.venv\Scripts\python.exe` on Windows) to verify canonical YAML/registry formatting and `.venv/bin/python -m ft3_tools diff --base <ref> [--json]` to inspect technique and registry changes.
+   - Use `.venv/bin/python -m ft3_tools fmt --check` (or `.venv\Scripts\python.exe` on Windows) to verify canonical YAML/registry formatting and `.venv/bin/python -m ft3_tools diff --base <ref> [--json | --markdown]` to inspect technique and registry changes.
 4. Regenerate outputs and verify.
 
    macOS/Linux:
